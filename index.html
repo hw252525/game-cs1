@@ -1,0 +1,3018 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>심야 편의점 진상 손님</title>
+    <meta
+      name="description"
+      content="서류에서 모순을 찾아 승인·거절 도장을 찍고 시급을 올리는 심야 편의점 단일 파일 웹 게임"
+    />
+    <meta property="og:title" content="심야 편의점 진상 손님" />
+    <meta
+      property="og:description"
+      content="서류에서 모순을 찾아 승인·거절 도장을 찍고 시급을 올리는 심야 편의점 단일 파일 웹 게임"
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_six@1.2/DungGeunMo.css"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --bg-night: #0b1320;
+        --bg-store: #131e30;
+        --bg-panel: #1b283d;
+        --bg-dark-card: #09101b;
+        --bg-paper: #f1f5f9;
+        --border-pixel: #334155;
+        --border-paper: #94a3b8;
+        --text-light: #f8fafc;
+        --text-muted: #94a3b8;
+        --text-dark: #0f172a;
+        --text-dark-muted: #475569;
+        --accent-fluorescent: #38bdf8;
+        --accent-approve: #10b981;
+        --accent-approve-dark: #047857;
+        --accent-reject: #ef4444;
+        --accent-reject-dark: #b91c1c;
+        --accent-wage: #f59e0b;
+        --font-pixel: 'DungGeunMo', 'JetBrains Mono', monospace;
+        --font-body: 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+        --font-mono: 'JetBrains Mono', monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        min-height: 100vh;
+        background-color: var(--bg-night);
+        background-image:
+          radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.12), transparent 55%),
+          linear-gradient(180deg, #0b1320 0%, #090f1a 100%);
+        color: var(--text-light);
+        font-family: var(--font-body);
+        line-height: 1.4;
+        display: flex;
+        flex-direction: column;
+        overflow-x: hidden;
+      }
+
+      /* 화면 테두리 빛 연출 (정답/오답 시 플래시) */
+      .screen-flash {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 40;
+        opacity: 0;
+        transition: opacity 0.25s ease-out;
+      }
+
+      .screen-flash.flash-correct {
+        opacity: 1;
+        box-shadow:
+          inset 0 0 0 6px rgba(16, 185, 129, 0.92),
+          inset 0 0 56px rgba(16, 185, 129, 0.48);
+      }
+
+      .screen-flash.flash-wrong {
+        opacity: 1;
+        box-shadow:
+          inset 0 0 0 6px rgba(239, 68, 68, 0.95),
+          inset 0 0 60px rgba(239, 68, 68, 0.52);
+      }
+
+      /* 상단 3영역 HUD (노트북 한 화면에 맞춘 컴팩트 높이) */
+      .topbar {
+        width: 100%;
+        background-color: var(--bg-store);
+        border-bottom: 2px solid var(--border-pixel);
+        box-shadow: 0 4px 20px rgba(56, 189, 248, 0.08);
+      }
+
+      .topbar-inner {
+        max-width: 1220px;
+        margin: 0 auto;
+        padding: 8px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+      }
+
+      .brand {
+        font-family: var(--font-pixel);
+        font-size: 1.15rem;
+        color: var(--text-light);
+        letter-spacing: 0.02em;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      .hud-metrics {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+        font-size: 0.84rem;
+        color: var(--text-muted);
+      }
+
+      .hud-item {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 5px;
+        white-space: nowrap;
+      }
+
+      .hud-sep {
+        color: #475569;
+        user-select: none;
+      }
+
+      .hud-value {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-weight: 700;
+        color: var(--text-light);
+      }
+
+      .hud-value.day {
+        color: var(--accent-fluorescent);
+      }
+
+      .hud-value.timer {
+        color: var(--accent-fluorescent);
+      }
+
+      .hud-value.timer.warning {
+        color: var(--accent-wage);
+      }
+
+      .hud-value.timer.urgent {
+        color: #fca5a5;
+      }
+
+      .hud-value.wage {
+        color: var(--accent-wage);
+      }
+
+      .hud-value.penalty {
+        color: #fca5a5;
+      }
+
+      .hud-value.total {
+        color: #6ee7b7;
+      }
+
+      .topbar-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+
+      .btn-top {
+        font-family: var(--font-body);
+        font-size: 0.8rem;
+        font-weight: 700;
+        padding: 6px 12px;
+        min-height: 36px;
+        background-color: var(--bg-panel);
+        color: var(--text-light);
+        border: 2px solid var(--border-pixel);
+        border-radius: 4px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+      }
+
+      .btn-top:hover {
+        border-color: var(--accent-fluorescent);
+        background-color: #243550;
+      }
+
+      .btn-top.muted {
+        color: var(--text-muted);
+        border-color: #475569;
+      }
+
+      .btn-top:focus-visible,
+      .btn-stamp:focus-visible,
+      .btn-primary:focus-visible,
+      .btn-next:focus-visible,
+      .btn-zoom:focus-visible,
+      .btn-modal-close:focus-visible,
+      .document-card:focus-visible {
+        outline: 3px solid var(--accent-fluorescent);
+        outline-offset: 2px;
+      }
+
+      /* 메인 컨테이너 */
+      .app-main {
+        width: 100%;
+        max-width: 1220px;
+        margin: 0 auto;
+        padding: 10px 20px 14px;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      /* 상단 오늘의 근무 규칙 & 제한 시간 바 */
+      .store-rules-bar {
+        background-color: var(--bg-store);
+        border: 2px solid var(--border-pixel);
+        border-radius: 6px;
+        overflow: hidden;
+      }
+
+      .rules-content {
+        padding: 8px 14px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px 16px;
+      }
+
+      .rules-title {
+        font-family: var(--font-pixel);
+        font-size: 0.92rem;
+        color: var(--accent-fluorescent);
+        white-space: nowrap;
+      }
+
+      .rules-list {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 12px;
+        font-size: 0.81rem;
+        color: #cbd5e1;
+      }
+
+      .rule-item strong {
+        color: var(--text-light);
+        font-weight: 700;
+      }
+
+      .rule-item.new-rule {
+        color: #fde68a;
+      }
+
+      .rule-item.new-rule strong {
+        color: var(--accent-wage);
+      }
+
+      .timer-track {
+        width: 100%;
+        height: 4px;
+        background-color: #0b1320;
+        overflow: hidden;
+      }
+
+      .timer-fill {
+        width: 100%;
+        height: 100%;
+        background-color: var(--accent-fluorescent);
+        transform-origin: left center;
+        transition: transform 0.2s linear, background-color 0.2s ease;
+      }
+
+      .timer-fill.warning {
+        background-color: var(--accent-wage);
+      }
+
+      .timer-fill.urgent {
+        background-color: var(--accent-reject);
+      }
+
+      /* 카운터 + 서류 검수 2단 그리드 */
+      .stage-grid {
+        display: grid;
+        grid-template-columns: 1fr 1.18fr;
+        gap: 16px;
+        align-items: stretch;
+      }
+
+      /* 좌측: 심야 편의점 카운터 & 손님 */
+      .counter-panel {
+        background-color: var(--bg-store);
+        border: 2px solid var(--border-pixel);
+        border-radius: 6px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        overflow: hidden;
+      }
+
+      .fluorescent-ceiling {
+        padding: 7px 14px;
+        background-color: #0e1726;
+        border-bottom: 2px solid var(--border-pixel);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .ceiling-tube {
+        flex: 1;
+        height: 5px;
+        background: linear-gradient(90deg, #bae6fd, #f0f9ff, #bae6fd);
+        border-radius: 2px;
+        box-shadow: 0 0 12px rgba(186, 230, 253, 0.55);
+      }
+
+      .store-sign-meta {
+        font-family: var(--font-pixel);
+        font-size: 0.8rem;
+        color: #7dd3fc;
+        white-space: nowrap;
+      }
+
+      .customer-stage {
+        padding: 12px 16px 10px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        flex: 1;
+        justify-content: center;
+        background-image:
+          repeating-linear-gradient(
+            90deg,
+            rgba(255, 255, 255, 0.02) 0px,
+            rgba(255, 255, 255, 0.02) 24px,
+            transparent 24px,
+            transparent 48px
+          );
+      }
+
+      .customer-card-header {
+        width: 100%;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        border-bottom: 1px solid #293548;
+        padding-bottom: 6px;
+      }
+
+      .customer-name {
+        font-family: var(--font-pixel);
+        font-size: 1.12rem;
+        color: var(--text-light);
+      }
+
+      .customer-role {
+        font-size: 0.82rem;
+        color: var(--text-muted);
+      }
+
+      /* 손님 이미지 또는 어두운 카드 슬롯 */
+      .customer-visual-slot {
+        width: 100%;
+        max-width: 240px;
+        height: 136px;
+        border-radius: 6px;
+        overflow: hidden;
+        border: 2px solid var(--border-pixel);
+        background-color: var(--bg-dark-card);
+      }
+
+      .customer-photo {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .dark-media-card {
+        width: 100%;
+        height: 100%;
+        background-color: var(--bg-dark-card);
+        background-image: linear-gradient(160deg, #0b1320 0%, #111c2e 100%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 10px;
+        gap: 4px;
+      }
+
+      .dark-card-code {
+        font-family: var(--font-mono);
+        font-size: 0.74rem;
+        color: #64748b;
+        letter-spacing: 0.06em;
+      }
+
+      .dark-card-title {
+        font-family: var(--font-pixel);
+        font-size: 1rem;
+        color: #e2e8f0;
+      }
+
+      .dark-card-sub {
+        font-size: 0.76rem;
+        color: #94a3b8;
+      }
+
+      .dark-card-sub.mood-happy {
+        color: #6ee7b7;
+      }
+
+      .dark-card-sub.mood-angry {
+        color: #fca5a5;
+      }
+
+      .dialogue-box {
+        width: 100%;
+        background-color: var(--bg-panel);
+        border: 2px solid #475569;
+        border-radius: 6px;
+        padding: 10px 12px;
+      }
+
+      .dialogue-label {
+        font-family: var(--font-pixel);
+        font-size: 0.76rem;
+        color: var(--accent-wage);
+        margin-bottom: 2px;
+      }
+
+      .dialogue-text {
+        font-size: 0.9rem;
+        color: var(--text-light);
+        line-height: 1.45;
+      }
+
+      .basket-summary {
+        width: 100%;
+        padding: 8px 14px;
+        background-color: #0e1726;
+        border-top: 2px solid var(--border-pixel);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        font-size: 0.82rem;
+      }
+
+      .basket-label {
+        color: var(--text-muted);
+        white-space: nowrap;
+      }
+
+      .basket-items {
+        color: var(--text-light);
+        font-weight: 500;
+        text-align: right;
+      }
+
+      /* 우측: 서류 검수 책상 & 도장 버튼 */
+      .desk-panel {
+        background-color: var(--bg-store);
+        border: 2px solid var(--border-pixel);
+        border-radius: 6px;
+        padding: 12px 16px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .desk-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .desk-title-group {
+        display: flex;
+        align-items: baseline;
+        gap: 8px;
+      }
+
+      .desk-title {
+        font-family: var(--font-pixel);
+        font-size: 1rem;
+        color: var(--text-light);
+      }
+
+      .doc-category-text {
+        font-size: 0.82rem;
+        color: var(--accent-fluorescent);
+        font-weight: 700;
+      }
+
+      .btn-zoom {
+        padding: 4px 10px;
+        min-height: 32px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        background-color: var(--bg-panel);
+        color: #cbd5e1;
+        border: 1px solid #475569;
+        border-radius: 4px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: border-color 0.15s ease, color 0.15s ease;
+      }
+
+      .btn-zoom:hover {
+        border-color: var(--accent-fluorescent);
+        color: var(--text-light);
+      }
+
+      /* 서류 카드 (신분증 / 쿠폰 / 영수증) */
+      .document-card {
+        background-color: var(--bg-paper);
+        color: var(--text-dark);
+        border: 2px solid var(--border-paper);
+        border-radius: 6px;
+        padding: 12px 14px;
+        position: relative;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+        cursor: zoom-in;
+        transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.16s ease;
+      }
+
+      .document-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 24px rgba(56, 189, 248, 0.18);
+      }
+
+      .document-card.receipt-style {
+        background-color: #f8fafc;
+        border-style: dashed;
+        border-color: #64748b;
+      }
+
+      .document-card.coupon-style {
+        background-color: #fffbeb;
+        border-color: #d97706;
+      }
+
+      .document-card.shake {
+        animation: cardShake 0.25s ease-in-out;
+      }
+
+      @keyframes cardShake {
+        0%, 100% { transform: translateX(0); }
+        25% { transform: translateX(-6px); }
+        50% { transform: translateX(6px); }
+        75% { transform: translateX(-4px); }
+      }
+
+      .doc-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 6px;
+        margin-bottom: 8px;
+        border-bottom: 2px solid #cbd5e1;
+      }
+
+      .doc-heading {
+        font-family: var(--font-pixel);
+        font-size: 1.05rem;
+        color: var(--text-dark);
+      }
+
+      .doc-serial {
+        font-family: var(--font-mono);
+        font-size: 0.76rem;
+        color: var(--text-dark-muted);
+      }
+
+      /* 서류 이미지 또는 어두운 카드 슬롯 */
+      .doc-visual-slot {
+        width: 100%;
+        height: 92px;
+        margin-bottom: 8px;
+        border-radius: 4px;
+        overflow: hidden;
+        border: 1px solid #334155;
+        background-color: var(--bg-dark-card);
+      }
+
+      .doc-photo {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        background-color: var(--bg-dark-card);
+        display: block;
+      }
+
+      .doc-fields {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 7px 10px;
+      }
+
+      .doc-field {
+        padding: 6px 8px;
+        background-color: rgba(15, 23, 42, 0.05);
+        border: 1px solid rgba(15, 23, 42, 0.12);
+        border-radius: 4px;
+      }
+
+      .doc-field.flagged {
+        background-color: #fee2e2;
+        border: 2px solid var(--accent-reject);
+      }
+
+      .field-label {
+        font-size: 0.72rem;
+        color: var(--text-dark-muted);
+        margin-bottom: 1px;
+      }
+
+      .field-value {
+        font-size: 0.88rem;
+        font-weight: 700;
+        color: var(--text-dark);
+      }
+
+      .field-value.mono {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .doc-zoom-hint {
+        margin-top: 6px;
+        text-align: right;
+        font-size: 0.72rem;
+        color: var(--text-dark-muted);
+      }
+
+      /* 도장 마크 */
+      .stamp-overlay {
+        position: absolute;
+        top: 12px;
+        right: 14px;
+        padding: 4px 12px;
+        font-family: var(--font-pixel);
+        font-size: 1.25rem;
+        letter-spacing: 0.08em;
+        border: 4px solid currentColor;
+        border-radius: 4px;
+        transform: rotate(-10deg) scale(1.15);
+        opacity: 0;
+        pointer-events: none;
+        background-color: rgba(255, 255, 255, 0.92);
+        transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.15s ease;
+      }
+
+      .stamp-overlay.visible {
+        opacity: 1;
+        transform: rotate(-10deg) scale(1);
+      }
+
+      .stamp-overlay.approve {
+        color: var(--accent-approve-dark);
+      }
+
+      .stamp-overlay.reject {
+        color: var(--accent-reject-dark);
+      }
+
+      /* 판정 결과 피드백 박스 */
+      .feedback-box {
+        min-height: 66px;
+        padding: 8px 12px;
+        border-radius: 6px;
+        border: 2px solid var(--border-pixel);
+        background-color: #0e1726;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 4px;
+      }
+
+      .feedback-box.correct {
+        border-color: var(--accent-approve);
+        background-color: rgba(16, 185, 129, 0.12);
+      }
+
+      .feedback-box.wrong {
+        border-color: var(--accent-reject);
+        background-color: rgba(239, 68, 68, 0.14);
+      }
+
+      .feedback-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        font-weight: 700;
+        font-size: 0.88rem;
+      }
+
+      .feedback-status.correct {
+        color: #6ee7b7;
+      }
+
+      .feedback-status.wrong {
+        color: #fca5a5;
+      }
+
+      .feedback-delta {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-size: 0.85rem;
+      }
+
+      .feedback-reason {
+        font-size: 0.84rem;
+        color: var(--text-light);
+      }
+
+      .feedback-hint {
+        font-size: 0.84rem;
+        color: var(--text-muted);
+      }
+
+      .next-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-top: 2px;
+      }
+
+      .next-timer-text {
+        font-size: 0.76rem;
+        color: var(--text-muted);
+      }
+
+      .btn-next {
+        padding: 4px 12px;
+        min-height: 30px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        background-color: var(--accent-fluorescent);
+        color: #0f172a;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .btn-next:hover {
+        background-color: #7dd3fc;
+      }
+
+      /* 승인 / 거절 도장 버튼 */
+      .action-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+
+      .btn-stamp {
+        min-height: 46px;
+        padding: 10px 16px;
+        font-family: var(--font-pixel);
+        font-size: 1.1rem;
+        border-radius: 6px;
+        border: 2px solid transparent;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        white-space: nowrap;
+        transition: transform 0.1s ease, filter 0.15s ease, opacity 0.15s ease;
+      }
+
+      .btn-stamp:active:not(:disabled) {
+        transform: translateY(2px);
+      }
+
+      .btn-stamp:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+      }
+
+      .btn-approve {
+        background-color: var(--accent-approve);
+        color: #052e16;
+        border-color: #34d399;
+      }
+
+      .btn-approve:hover:not(:disabled) {
+        filter: brightness(1.08);
+      }
+
+      .btn-reject {
+        background-color: var(--accent-reject);
+        color: #fef2f2;
+        border-color: #f87171;
+      }
+
+      .btn-reject:hover:not(:disabled) {
+        filter: brightness(1.08);
+      }
+
+      .key-hint {
+        font-family: var(--font-mono);
+        font-size: 0.76rem;
+        opacity: 0.8;
+      }
+
+      /* 서류 확대 모달 */
+      .zoom-modal {
+        position: fixed;
+        inset: 0;
+        background-color: rgba(2, 6, 23, 0.84);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        z-index: 50;
+      }
+
+      .zoom-dialog {
+        width: 100%;
+        max-width: 680px;
+        background-color: var(--bg-store);
+        border: 2px solid var(--accent-fluorescent);
+        border-radius: 8px;
+        padding: 18px;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .zoom-dialog-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+
+      .zoom-dialog-title {
+        font-family: var(--font-pixel);
+        font-size: 1.05rem;
+        color: var(--text-light);
+      }
+
+      .btn-modal-close {
+        padding: 6px 14px;
+        min-height: 36px;
+        font-size: 0.84rem;
+        font-weight: 700;
+        background-color: var(--bg-panel);
+        color: var(--text-light);
+        border: 2px solid var(--border-pixel);
+        border-radius: 4px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      .btn-modal-close:hover {
+        border-color: var(--accent-fluorescent);
+      }
+
+      .zoom-document-card {
+        background-color: var(--bg-paper);
+        color: var(--text-dark);
+        border: 2px solid var(--border-paper);
+        border-radius: 6px;
+        padding: 18px 20px;
+        position: relative;
+      }
+
+      .zoom-document-card.receipt-style {
+        background-color: #f8fafc;
+        border-style: dashed;
+        border-color: #64748b;
+      }
+
+      .zoom-document-card.coupon-style {
+        background-color: #fffbeb;
+        border-color: #d97706;
+      }
+
+      .zoom-doc-visual-slot {
+        width: 100%;
+        height: 176px;
+        margin-bottom: 14px;
+        border-radius: 6px;
+        overflow: hidden;
+        border: 1px solid #334155;
+        background-color: var(--bg-dark-card);
+      }
+
+      .zoom-document-card .doc-heading {
+        font-size: 1.35rem;
+      }
+
+      .zoom-document-card .field-label {
+        font-size: 0.82rem;
+      }
+
+      .zoom-document-card .field-value {
+        font-size: 1.08rem;
+      }
+
+      /* 일차별 & 최종 정산 화면 */
+      .result-screen {
+        background-color: var(--bg-store);
+        border: 2px solid var(--border-pixel);
+        border-radius: 6px;
+        padding: 18px 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .result-header {
+        display: flex;
+        align-items: flex-end;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        border-bottom: 2px solid var(--border-pixel);
+        padding-bottom: 10px;
+      }
+
+      .result-title {
+        font-family: var(--font-pixel);
+        font-size: 1.45rem;
+        color: var(--text-light);
+      }
+
+      .result-grade {
+        font-family: var(--font-pixel);
+        font-size: 1.08rem;
+        color: var(--accent-wage);
+      }
+
+      .result-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 12px;
+      }
+
+      .stat-card {
+        background-color: var(--bg-panel);
+        border: 2px solid var(--border-pixel);
+        border-radius: 6px;
+        padding: 10px 14px;
+      }
+
+      .stat-label {
+        font-size: 0.78rem;
+        color: var(--text-muted);
+        margin-bottom: 2px;
+      }
+
+      .stat-value {
+        font-family: var(--font-mono);
+        font-variant-numeric: tabular-nums;
+        font-size: 1.2rem;
+        font-weight: 700;
+        color: var(--text-light);
+      }
+
+      .stat-value.wage {
+        color: var(--accent-wage);
+      }
+
+      .stat-value.penalty {
+        color: #fca5a5;
+      }
+
+      .stat-value.total {
+        color: #6ee7b7;
+      }
+
+      .next-rule-banner {
+        background-color: rgba(245, 158, 11, 0.12);
+        border: 2px solid var(--accent-wage);
+        border-radius: 6px;
+        padding: 10px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+
+      .next-rule-label {
+        font-family: var(--font-pixel);
+        font-size: 0.85rem;
+        color: var(--accent-wage);
+      }
+
+      .next-rule-desc {
+        font-size: 0.9rem;
+        color: var(--text-light);
+      }
+
+      .log-section-title {
+        font-family: var(--font-pixel);
+        font-size: 0.95rem;
+        color: var(--accent-fluorescent);
+        margin-bottom: 8px;
+      }
+
+      .history-list {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+        max-height: 210px;
+        overflow-y: auto;
+        padding-right: 4px;
+      }
+
+      .history-item {
+        background-color: #0e1726;
+        border: 1px solid var(--border-pixel);
+        border-radius: 4px;
+        padding: 8px 12px;
+        font-size: 0.82rem;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+
+      .history-item-top {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        font-weight: 700;
+      }
+
+      .history-ok {
+        color: #6ee7b7;
+      }
+
+      .history-bad {
+        color: #fca5a5;
+      }
+
+      .history-reason {
+        color: #cbd5e1;
+        font-size: 0.78rem;
+      }
+
+      .result-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding-top: 4px;
+      }
+
+      .best-record-text {
+        font-size: 0.88rem;
+        color: var(--text-muted);
+      }
+
+      .btn-primary {
+        min-height: 44px;
+        padding: 10px 24px;
+        font-family: var(--font-pixel);
+        font-size: 1.05rem;
+        background-color: var(--accent-fluorescent);
+        color: #0f172a;
+        border: 2px solid #7dd3fc;
+        border-radius: 6px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: transform 0.1s ease, filter 0.15s ease;
+      }
+
+      .btn-primary:hover {
+        filter: brightness(1.08);
+      }
+
+      .hidden {
+        display: none !important;
+      }
+
+      @media (max-width: 920px) {
+        .topbar-inner {
+          flex-wrap: wrap;
+          gap: 10px 16px;
+        }
+        .stage-grid {
+          grid-template-columns: 1fr;
+        }
+        .result-stats-grid {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .history-list {
+          grid-template-columns: 1fr;
+          max-height: none;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- 정답/오답 화면 테두리 빛 연출 -->
+    <div id="screen-flash" class="screen-flash" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">심야 편의점 24시</div>
+
+        <div class="hud-metrics" aria-live="polite">
+          <span class="hud-item">
+            <span>일차</span>
+            <span id="hud-day" class="hud-value day">Day 1 / 3</span>
+          </span>
+          <span class="hud-sep" aria-hidden="true">·</span>
+          <span class="hud-item">
+            <span>손님</span>
+            <span id="hud-progress" class="hud-value">1 / 4</span>
+          </span>
+          <span class="hud-sep" aria-hidden="true">·</span>
+          <span class="hud-item">
+            <span>남은 시간</span>
+            <span id="hud-timer" class="hud-value timer">20초</span>
+          </span>
+          <span class="hud-sep" aria-hidden="true">·</span>
+          <span class="hud-item">
+            <span>현재 시급</span>
+            <span id="hud-wage" class="hud-value wage">10,000원</span>
+          </span>
+          <span class="hud-sep" aria-hidden="true">·</span>
+          <span class="hud-item">
+            <span>누적 벌금</span>
+            <span id="hud-penalty" class="hud-value penalty">0원</span>
+          </span>
+          <span class="hud-sep" aria-hidden="true">·</span>
+          <span class="hud-item">
+            <span>누적 급여</span>
+            <span id="hud-total" class="hud-value total">40,000원</span>
+          </span>
+        </div>
+
+        <div class="topbar-actions">
+          <button id="btn-mute" class="btn-top" type="button" aria-pressed="false">
+            효과음: 켜짐
+          </button>
+          <button id="btn-top-restart" class="btn-top" type="button">
+            다시 시작
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="app-main">
+      <!-- 상단 오늘의 근무 규칙 & 손님 제한 시간 진행 바 -->
+      <section class="store-rules-bar" aria-label="오늘의 근무 규칙">
+        <div class="rules-content">
+          <div id="rules-title" class="rules-title">Day 1 오늘의 근무 규칙</div>
+          <div id="rules-list" class="rules-list"></div>
+        </div>
+        <div class="timer-track" aria-hidden="true">
+          <div id="timer-fill" class="timer-fill"></div>
+        </div>
+      </section>
+
+      <!-- 근무 화면: 좌측 손님 카운터 / 우측 서류 검수 책상 -->
+      <section id="play-view" class="stage-grid">
+        <article class="counter-panel">
+          <div class="fluorescent-ceiling">
+            <span id="counter-day-label" class="store-sign-meta">DAY 1 SHIFT</span>
+            <div class="ceiling-tube" aria-hidden="true"></div>
+            <span class="store-sign-meta">02:15 AM</span>
+          </div>
+
+          <div class="customer-stage">
+            <div class="customer-card-header">
+              <h1 id="customer-name" class="customer-name">손님</h1>
+              <span id="customer-tag" class="customer-role">방문 목적</span>
+            </div>
+
+            <div id="customer-visual" class="customer-visual-slot"></div>
+
+            <div class="dialogue-box">
+              <div class="dialogue-label">손님 말풍선</div>
+              <p id="customer-dialogue" class="dialogue-text"></p>
+            </div>
+          </div>
+
+          <div class="basket-summary">
+            <span class="basket-label">계산대 품목</span>
+            <span id="customer-basket" class="basket-items"></span>
+          </div>
+        </article>
+
+        <article class="desk-panel">
+          <div class="desk-header">
+            <div class="desk-title-group">
+              <h2 class="desk-title">제출된 서류</h2>
+              <span id="doc-type-label" class="doc-category-text">신분증</span>
+            </div>
+            <button id="btn-zoom-open" class="btn-zoom" type="button">
+              확대해서 보기 (Z)
+            </button>
+          </div>
+
+          <div
+            id="document-card"
+            class="document-card"
+            role="button"
+            tabindex="0"
+            aria-label="서류 클릭하여 확대해서 보기"
+          >
+            <div class="doc-top">
+              <span id="doc-title" class="doc-heading">주민등록증</span>
+              <span id="doc-serial" class="doc-serial">DOC-001</span>
+            </div>
+
+            <div id="doc-visual" class="doc-visual-slot"></div>
+
+            <div id="doc-fields" class="doc-fields"></div>
+
+            <div class="doc-zoom-hint">서류를 클릭하면 확대해서 자세히 볼 수 있습니다</div>
+
+            <div id="stamp-overlay" class="stamp-overlay" aria-hidden="true"></div>
+          </div>
+
+          <div id="feedback-box" class="feedback-box" aria-live="polite">
+            <div id="feedback-default" class="feedback-hint">
+              오늘의 근무 규칙과 서류 내용을 비교해 제한 시간 내에 [승인] 또는 [거절]을 누르세요.
+            </div>
+            <div id="feedback-result" class="hidden">
+              <div class="feedback-head">
+                <span id="feedback-status" class="feedback-status"></span>
+                <span id="feedback-delta" class="feedback-delta"></span>
+              </div>
+              <p id="feedback-reason" class="feedback-reason"></p>
+              <div class="next-row">
+                <span id="next-countdown" class="next-timer-text"></span>
+                <button id="btn-next-now" class="btn-next" type="button">
+                  다음 손님 바로 오기
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="action-row">
+            <button id="btn-approve" class="btn-stamp btn-approve" type="button">
+              <span>[승인]</span>
+              <span class="key-hint">(A)</span>
+            </button>
+            <button id="btn-reject" class="btn-stamp btn-reject" type="button">
+              <span>[거절]</span>
+              <span class="key-hint">(D)</span>
+            </button>
+          </div>
+        </article>
+      </section>
+
+      <!-- 일차별 정산 & 3일차 최종 정산 화면 -->
+      <section id="result-view" class="result-screen hidden" aria-label="근무 정산 결과">
+        <div class="result-header">
+          <div>
+            <h2 id="result-title" class="result-title">Day 1 근무 정산</h2>
+          </div>
+          <div id="result-grade" class="result-grade">정산 완료</div>
+        </div>
+
+        <div class="result-stats-grid">
+          <div class="stat-card">
+            <div id="res-acc-label" class="stat-label">오늘 정확도</div>
+            <div id="res-accuracy" class="stat-value">0 / 4 (0%)</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">현재 시급</div>
+            <div id="res-wage" class="stat-value wage">10,000원</div>
+          </div>
+          <div class="stat-card">
+            <div id="res-pen-label" class="stat-label">누적 벌금</div>
+            <div id="res-penalty" class="stat-value penalty">0원</div>
+          </div>
+          <div class="stat-card">
+            <div id="res-tot-label" class="stat-label">누적 급여 (일당 4시간 기준)</div>
+            <div id="res-total" class="stat-value total">40,000원</div>
+          </div>
+        </div>
+
+        <div id="next-rule-banner" class="next-rule-banner hidden">
+          <div id="next-rule-label" class="next-rule-label">내일 추가되는 신규 규칙</div>
+          <div id="next-rule-desc" class="next-rule-desc"></div>
+        </div>
+
+        <div>
+          <h3 id="log-section-title" class="log-section-title">오늘 손님별 판정 기록</h3>
+          <div id="history-list" class="history-list"></div>
+        </div>
+
+        <div class="result-footer">
+          <div id="best-record" class="best-record-text"></div>
+          <button id="btn-result-action" class="btn-primary" type="button">
+            Day 2 출근하기
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- 서류 확대 모달 -->
+    <div
+      id="zoom-modal"
+      class="zoom-modal hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="zoom-modal-title"
+    >
+      <div class="zoom-dialog">
+        <div class="zoom-dialog-header">
+          <span id="zoom-modal-title" class="zoom-dialog-title">서류 확대 보기</span>
+          <button id="btn-zoom-close" class="btn-modal-close" type="button">
+            닫기 (ESC)
+          </button>
+        </div>
+        <div id="zoom-doc-card" class="zoom-document-card">
+          <div class="doc-top">
+            <span id="zoom-doc-title" class="doc-heading">주민등록증</span>
+            <span id="zoom-doc-serial" class="doc-serial">DOC-001</span>
+          </div>
+          <div id="zoom-doc-visual" class="zoom-doc-visual-slot"></div>
+          <div id="zoom-doc-fields" class="doc-fields"></div>
+          <div id="zoom-stamp-overlay" class="stamp-overlay" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        // =====================================================================
+        // 문제별 내장 SVG -> base64 Data URI 생성기 (외부 이미지 파일 불필요)
+        // =====================================================================
+        function encodeSvgBase64(svg) {
+          const bytes = new TextEncoder().encode(svg.trim());
+          let bin = '';
+          for (let i = 0; i < bytes.length; i++) {
+            bin += String.fromCharCode(bytes[i]);
+          }
+          return 'data:image/svg+xml;base64,' + btoa(bin);
+        }
+
+        function buildCustomerSceneSvg(opt) {
+          let headExtra = '';
+          if (opt.accessory === 'cap') {
+            headExtra =
+              '<rect x="96" y="26" width="68" height="16" fill="#38bdf8"/>' +
+              '<rect x="92" y="38" width="84" height="8" fill="#0284c7"/>';
+          } else if (opt.accessory === 'glasses') {
+            headExtra =
+              '<rect x="108" y="64" width="16" height="12" fill="none" stroke="#94a3b8" stroke-width="3"/>' +
+              '<rect x="136" y="64" width="16" height="12" fill="none" stroke="#94a3b8" stroke-width="3"/>' +
+              '<rect x="124" y="69" width="12" height="2" fill="#94a3b8"/>';
+          } else if (opt.accessory === 'sunglasses') {
+            headExtra =
+              '<rect x="106" y="63" width="20" height="13" fill="#0f172a" stroke="#cbd5e1" stroke-width="2"/>' +
+              '<rect x="134" y="63" width="20" height="13" fill="#0f172a" stroke="#cbd5e1" stroke-width="2"/>' +
+              '<rect x="126" y="67" width="8" height="3" fill="#cbd5e1"/>';
+          } else if (opt.accessory === 'sweat') {
+            headExtra =
+              '<rect x="96" y="26" width="68" height="16" fill="#38bdf8"/>' +
+              '<rect x="92" y="38" width="84" height="8" fill="#0284c7"/>' +
+              '<rect x="158" y="54" width="5" height="9" fill="#7dd3fc"/>' +
+              '<rect x="160" y="65" width="4" height="6" fill="#7dd3fc"/>';
+          }
+
+          let mouthSvg = '<rect x="122" y="88" width="16" height="4" fill="#7c2d12"/>';
+          if (opt.mood === 'smile') {
+            mouthSvg = '<path d="M120 86 Q130 94 140 86" fill="none" stroke="#7c2d12" stroke-width="3"/>';
+          } else if (opt.mood === 'smug') {
+            mouthSvg = '<path d="M120 90 L140 86" fill="none" stroke="#7c2d12" stroke-width="3"/>';
+          } else if (opt.mood === 'tired') {
+            mouthSvg = '<rect x="124" y="89" width="12" height="3" fill="#7c2d12"/>';
+          }
+
+          let longHairSvg = '';
+          if (opt.longHair) {
+            longHairSvg =
+              '<rect x="94" y="42" width="12" height="62" fill="' + opt.hair + '"/>' +
+              '<rect x="154" y="42" width="12" height="62" fill="' + opt.hair + '"/>';
+          }
+
+          const svg =
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 156" shape-rendering="crispEdges">' +
+            '<rect width="260" height="156" fill="#09101b"/>' +
+            '<rect x="0" y="0" width="260" height="8" fill="#0e1726"/>' +
+            '<rect x="30" y="3" width="200" height="4" fill="#bae6fd"/>' +
+            '<rect x="12" y="20" width="56" height="88" fill="#111c2e" stroke="#1e293b" stroke-width="2"/>' +
+            '<rect x="18" y="34" width="44" height="6" fill="#334155"/>' +
+            '<rect x="20" y="26" width="10" height="8" fill="#38bdf8"/>' +
+            '<rect x="34" y="26" width="10" height="8" fill="#f59e0b"/>' +
+            '<rect x="48" y="26" width="10" height="8" fill="#10b981"/>' +
+            '<rect x="18" y="58" width="44" height="6" fill="#334155"/>' +
+            '<rect x="22" y="48" width="12" height="10" fill="#ef4444"/>' +
+            '<rect x="38" y="48" width="16" height="10" fill="#eab308"/>' +
+            '<rect x="192" y="20" width="56" height="88" fill="#111c2e" stroke="#1e293b" stroke-width="2"/>' +
+            '<rect x="198" y="34" width="44" height="6" fill="#334155"/>' +
+            '<rect x="202" y="24" width="10" height="10" fill="#22c55e"/>' +
+            '<rect x="216" y="24" width="10" height="10" fill="#60a5fa"/>' +
+            '<rect x="230" y="24" width="10" height="10" fill="#a855f7"/>' +
+            '<rect x="198" y="58" width="44" height="6" fill="#334155"/>' +
+            '<rect x="202" y="47" width="14" height="11" fill="#f97316"/>' +
+            '<rect x="220" y="47" width="14" height="11" fill="#f43f5e"/>' +
+            longHairSvg +
+            '<rect x="100" y="34" width="60" height="20" fill="' + opt.hair + '"/>' +
+            '<rect x="96" y="42" width="68" height="16" fill="' + opt.hair + '"/>' +
+            '<rect x="102" y="46" width="56" height="52" fill="' + opt.skin + '"/>' +
+            '<rect x="114" y="66" width="6" height="8" fill="#0f172a"/>' +
+            '<rect x="140" y="66" width="6" height="8" fill="#0f172a"/>' +
+            mouthSvg +
+            headExtra +
+            '<rect x="118" y="98" width="24" height="10" fill="' + opt.skin + '"/>' +
+            '<rect x="86" y="106" width="88" height="32" fill="' + opt.shirt + '"/>' +
+            '<rect x="114" y="106" width="32" height="10" fill="#0f172a" opacity="0.22"/>' +
+            '<rect x="0" y="128" width="260" height="28" fill="#1b283d"/>' +
+            '<rect x="0" y="128" width="260" height="3" fill="#475569"/>' +
+            opt.propSvg +
+            '</svg>';
+          return encodeSvgBase64(svg);
+        }
+
+        function buildIdCardSvg(opt) {
+          const capSvg = opt.cap
+            ? '<rect x="348" y="28" width="60" height="12" fill="#38bdf8"/><rect x="344" y="38" width="72" height="6" fill="#0284c7"/>'
+            : '';
+          const svg =
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 140">' +
+            '<defs><linearGradient id="idbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="#f8fafc"/></linearGradient></defs>' +
+            '<rect width="460" height="140" rx="8" fill="#09101b"/>' +
+            '<rect x="18" y="10" width="424" height="120" rx="8" fill="url(#idbg)" stroke="#64748b" stroke-width="2"/>' +
+            '<rect x="18" y="10" width="424" height="24" rx="6" fill="#0f172a"/>' +
+            '<text x="34" y="27" font-family="sans-serif" font-size="13" font-weight="bold" fill="#38bdf8">주민등록증 · RESIDENT CARD</text>' +
+            '<text x="424" y="26" text-anchor="end" font-family="monospace" font-size="11" fill="#94a3b8">' + opt.serial + '</text>' +
+            '<circle cx="52" cy="64" r="14" fill="none" stroke="#0284c7" stroke-width="2"/>' +
+            '<path d="M52 50 A14 14 0 0 1 52 78 A7 7 0 0 1 52 64 A7 7 0 0 0 52 50 Z" fill="#ef4444"/>' +
+            '<path d="M52 78 A14 14 0 0 1 52 50 A7 7 0 0 1 52 64 A7 7 0 0 0 52 78 Z" fill="#2563eb"/>' +
+            '<text x="82" y="64" font-family="sans-serif" font-size="18" font-weight="bold" fill="#0f172a">' + opt.name + '</text>' +
+            '<text x="82" y="88" font-family="monospace" font-size="15" font-weight="bold" fill="#1e293b">' + opt.birth + '</text>' +
+            '<text x="82" y="112" font-family="sans-serif" font-size="12" fill="#475569">' + opt.issuer + ' · ' + opt.itemTag + '</text>' +
+            '<rect x="338" y="42" width="84" height="78" rx="4" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5"/>' +
+            '<rect x="356" y="48" width="48" height="16" fill="' + opt.hair + '"/>' +
+            '<rect x="360" y="56" width="40" height="36" fill="' + opt.skin + '"/>' +
+            '<rect x="370" y="70" width="5" height="5" fill="#0f172a"/>' +
+            '<rect x="385" y="70" width="5" height="5" fill="#0f172a"/>' +
+            '<rect x="374" y="83" width="12" height="3" fill="#7c2d12"/>' +
+            '<rect x="350" y="94" width="60" height="24" fill="' + opt.shirt + '"/>' +
+            capSvg +
+            '</svg>';
+          return encodeSvgBase64(svg);
+        }
+
+        function buildCouponSvg(opt) {
+          let iconSvg = '';
+          if (opt.icon === 'snack') {
+            iconSvg =
+              '<polygon points="60,88 86,44 112,88" fill="#f8fafc" stroke="#0f172a" stroke-width="3"/>' +
+              '<rect x="78" y="74" width="16" height="14" fill="#0f172a"/>' +
+              '<rect x="120" y="54" width="22" height="34" rx="3" fill="#92400e" stroke="#0f172a" stroke-width="2"/>' +
+              '<rect x="120" y="64" width="22" height="10" fill="#fef3c7"/>';
+          } else if (opt.icon === 'bento') {
+            iconSvg =
+              '<rect x="58" y="50" width="78" height="40" rx="4" fill="#1e293b" stroke="#0f172a" stroke-width="2"/>' +
+              '<rect x="64" y="56" width="32" height="28" fill="#f8fafc"/>' +
+              '<rect x="100" y="56" width="30" height="13" fill="#ef4444"/>' +
+              '<rect x="100" y="71" width="30" height="13" fill="#facc15"/>';
+          } else {
+            iconSvg =
+              '<polygon points="62,84 68,54 82,68 96,48 110,68 124,54 130,84" fill="#f59e0b" stroke="#78350f" stroke-width="2"/>' +
+              '<rect x="62" y="84" width="68" height="8" fill="#b45309"/>';
+          }
+
+          const ownerLine = opt.owner ? ' · 명의: ' + opt.owner : '';
+          const svg =
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 140">' +
+            '<rect width="460" height="140" fill="#09101b"/>' +
+            '<rect x="18" y="10" width="424" height="120" rx="8" fill="' + opt.bg + '" stroke="' + opt.border + '" stroke-width="2.5" stroke-dasharray="6 4"/>' +
+            '<rect x="18" y="10" width="144" height="120" rx="6" fill="' + opt.badgeBg + '"/>' +
+            iconSvg +
+            '<text x="90" y="114" text-anchor="middle" font-family="sans-serif" font-size="13" font-weight="bold" fill="#ffffff">' + opt.tag + '</text>' +
+            '<text x="182" y="42" font-family="sans-serif" font-size="18" font-weight="bold" fill="#0f172a">' + opt.title + '</text>' +
+            '<text x="182" y="68" font-family="monospace" font-size="12" font-weight="bold" fill="#334155">EXP: ' + opt.expiry + ' | MIN: ' + opt.min + ownerLine + '</text>' +
+            '<rect x="182" y="84" width="236" height="32" fill="#ffffff" stroke="#cbd5e1"/>' +
+            '<g fill="#0f172a">' +
+            '<rect x="194" y="89" width="4" height="22"/><rect x="202" y="89" width="2" height="22"/><rect x="208" y="89" width="6" height="22"/>' +
+            '<rect x="218" y="89" width="3" height="22"/><rect x="226" y="89" width="5" height="22"/><rect x="236" y="89" width="2" height="22"/>' +
+            '<rect x="242" y="89" width="6" height="22"/><rect x="252" y="89" width="3" height="22"/><rect x="260" y="89" width="4" height="22"/>' +
+            '<rect x="268" y="89" width="2" height="22"/><rect x="274" y="89" width="6" height="22"/><rect x="284" y="89" width="3" height="22"/>' +
+            '<rect x="292" y="89" width="5" height="22"/><rect x="302" y="89" width="2" height="22"/><rect x="308" y="89" width="6" height="22"/>' +
+            '<rect x="318" y="89" width="4" height="22"/><rect x="326" y="89" width="2" height="22"/><rect x="332" y="89" width="5" height="22"/>' +
+            '</g>' +
+            '<text x="410" y="104" text-anchor="end" font-family="monospace" font-size="11" fill="#475569">' + opt.serial + '</text>' +
+            '</svg>';
+          return encodeSvgBase64(svg);
+        }
+
+        function buildReceiptSvg(opt) {
+          const svg =
+            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 140">' +
+            '<rect width="460" height="140" fill="#09101b"/>' +
+            '<rect x="44" y="8" width="372" height="124" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>' +
+            '<rect x="44" y="8" width="372" height="26" fill="#1e293b"/>' +
+            '<text x="60" y="26" font-family="sans-serif" font-size="13" font-weight="bold" fill="#f8fafc">[영수증] ' + opt.branch + '</text>' +
+            '<text x="400" y="26" text-anchor="end" font-family="monospace" font-size="11" fill="#cbd5e1">' + opt.date + '</text>' +
+            '<text x="60" y="54" font-family="sans-serif" font-size="13" fill="#0f172a">' + opt.line1 + '</text>' +
+            '<text x="400" y="54" text-anchor="end" font-family="monospace" font-size="13" fill="#0f172a">' + opt.price1 + '</text>' +
+            '<text x="60" y="76" font-family="sans-serif" font-size="13" fill="#0f172a">' + opt.line2 + '</text>' +
+            '<text x="400" y="76" text-anchor="end" font-family="monospace" font-size="13" fill="#0f172a">' + opt.price2 + '</text>' +
+            '<line x1="60" y1="88" x2="400" y2="88" stroke="#64748b" stroke-width="1.5" stroke-dasharray="4 3"/>' +
+            '<text x="60" y="110" font-family="sans-serif" font-size="15" font-weight="bold" fill="#0f172a">총 합계 금액</text>' +
+            '<text x="400" y="110" text-anchor="end" font-family="monospace" font-size="16" font-weight="bold" fill="#0f172a">' + opt.total + '</text>' +
+            '<text x="60" y="125" font-family="monospace" font-size="10" fill="#64748b">' + opt.serial + ' · REFUND CHECK</text>' +
+            '</svg>';
+          return encodeSvgBase64(svg);
+        }
+
+        // =====================================================================
+        // [상단 설정] 이미지 경로 설정 (ASSETS)
+        // 기존 c1~c8 및 Day 2~3 신규 손님(c9~c12) 이미지가 내장 base64로 연결되어 있습니다.
+        // =====================================================================
+        const ASSETS = {
+          customers: {
+            c1: buildCustomerSceneSvg({
+              hair: '#1e293b',
+              skin: '#f5cfa0',
+              shirt: '#3b82f6',
+              accessory: 'none',
+              mood: 'smile',
+              propSvg:
+                '<rect x="76" y="106" width="12" height="24" fill="#16a34a"/>' +
+                '<rect x="79" y="100" width="6" height="6" fill="#e2e8f0"/>' +
+                '<rect x="92" y="106" width="12" height="24" fill="#16a34a"/>' +
+                '<rect x="95" y="100" width="6" height="6" fill="#e2e8f0"/>' +
+                '<rect x="164" y="104" width="24" height="26" fill="#ef4444"/>' +
+                '<rect x="168" y="110" width="16" height="8" fill="#fef08a"/>'
+            }),
+            c2: buildCustomerSceneSvg({
+              hair: '#0f172a',
+              skin: '#f3c697',
+              shirt: '#475569',
+              accessory: 'sweat',
+              mood: 'tired',
+              propSvg:
+                '<rect x="158" y="106" width="18" height="24" fill="#dc2626"/>' +
+                '<rect x="158" y="106" width="18" height="7" fill="#f8fafc"/>' +
+                '<rect x="162" y="118" width="10" height="4" fill="#fecaca"/>'
+            }),
+            c3: buildCustomerSceneSvg({
+              hair: '#451a03',
+              skin: '#fbd5b5',
+              shirt: '#ec4899',
+              accessory: 'none',
+              mood: 'tired',
+              longHair: true,
+              propSvg:
+                '<polygon points="74,128 88,104 102,128" fill="#f8fafc" stroke="#0f172a" stroke-width="2"/>' +
+                '<rect x="84" y="120" width="8" height="8" fill="#0f172a"/>' +
+                '<rect x="166" y="106" width="16" height="24" fill="#78350f"/>' +
+                '<rect x="166" y="113" width="16" height="7" fill="#fde68a"/>'
+            }),
+            c4: buildCustomerSceneSvg({
+              hair: '#1e293b',
+              skin: '#eab88b',
+              shirt: '#10b981',
+              accessory: 'glasses',
+              mood: 'smile',
+              propSvg:
+                '<rect x="148" y="110" width="44" height="20" fill="#1e293b" stroke="#cbd5e1" stroke-width="1.5"/>' +
+                '<rect x="152" y="114" width="16" height="12" fill="#f8fafc"/>' +
+                '<rect x="172" y="114" width="16" height="12" fill="#ef4444"/>'
+            }),
+            c5: buildCustomerSceneSvg({
+              hair: '#334155',
+              skin: '#e6b88a',
+              shirt: '#7c3aed',
+              accessory: 'sunglasses',
+              mood: 'smug',
+              propSvg:
+                '<rect x="72" y="106" width="24" height="24" fill="#dc2626"/>' +
+                '<rect x="76" y="112" width="16" height="6" fill="#fef08a"/>' +
+                '<rect x="162" y="110" width="22" height="20" fill="#f8fafc"/>' +
+                '<rect x="160" y="106" width="26" height="5" fill="#f59e0b"/>'
+            }),
+            c6: buildCustomerSceneSvg({
+              hair: '#292524',
+              skin: '#f7d5b9',
+              shirt: '#f59e0b',
+              accessory: 'none',
+              mood: 'smug',
+              longHair: true,
+              propSvg:
+                '<line x1="66" y1="128" x2="104" y2="96" stroke="#1d4ed8" stroke-width="5"/>' +
+                '<line x1="88" y1="108" x2="108" y2="122" stroke="#1d4ed8" stroke-width="4"/>' +
+                '<rect x="166" y="112" width="14" height="18" fill="#22c55e"/>' +
+                '<rect x="166" y="112" width="14" height="6" fill="#0f172a"/>'
+            }),
+            c7: buildCustomerSceneSvg({
+              hair: '#1e293b',
+              skin: '#f1c29b',
+              shirt: '#0ea5e9',
+              accessory: 'glasses',
+              mood: 'smile',
+              propSvg:
+                '<rect x="74" y="104" width="12" height="26" fill="#7dd3fc"/>' +
+                '<rect x="74" y="113" width="12" height="6" fill="#0284c7"/>' +
+                '<rect x="90" y="104" width="12" height="26" fill="#7dd3fc"/>' +
+                '<rect x="90" y="113" width="12" height="6" fill="#0284c7"/>' +
+                '<rect x="166" y="116" width="20" height="12" fill="#34d399"/>'
+            }),
+            c8: buildCustomerSceneSvg({
+              hair: '#475569',
+              skin: '#e8b98a',
+              shirt: '#dc2626',
+              accessory: 'sunglasses',
+              mood: 'smug',
+              propSvg:
+                '<rect x="76" y="108" width="20" height="22" fill="#f97316"/>' +
+                '<rect x="74" y="104" width="24" height="5" fill="#f8fafc"/>' +
+                '<rect x="168" y="104" width="12" height="26" fill="#38bdf8"/>'
+            }),
+            c9: buildCustomerSceneSvg({
+              hair: '#78350f',
+              skin: '#fbd5b5',
+              shirt: '#0891b2',
+              accessory: 'none',
+              mood: 'tired',
+              longHair: true,
+              propSvg:
+                '<rect x="74" y="104" width="14" height="26" fill="#38bdf8"/>' +
+                '<rect x="77" y="98" width="8" height="6" fill="#f8fafc"/>' +
+                '<rect x="164" y="114" width="22" height="14" fill="#f8fafc"/>' +
+                '<rect x="166" y="118" width="18" height="5" fill="#ef4444"/>'
+            }),
+            c10: buildCustomerSceneSvg({
+              hair: '#1e293b',
+              skin: '#e5b887',
+              shirt: '#334155',
+              accessory: 'cap',
+              mood: 'smug',
+              propSvg:
+                '<rect x="68" y="104" width="28" height="24" fill="#f59e0b"/>' +
+                '<rect x="72" y="110" width="20" height="8" fill="#fef3c7"/>' +
+                '<rect x="162" y="108" width="22" height="22" fill="#dc2626"/>'
+            }),
+            c11: buildCustomerSceneSvg({
+              hair: '#292524',
+              skin: '#f9d6b8',
+              shirt: '#6366f1',
+              accessory: 'glasses',
+              mood: 'smile',
+              longHair: true,
+              propSvg:
+                '<rect x="150" y="110" width="40" height="20" fill="#1e293b" stroke="#cbd5e1" stroke-width="1.5"/>' +
+                '<rect x="154" y="114" width="16" height="12" fill="#f8fafc"/>' +
+                '<rect x="74" y="104" width="12" height="26" fill="#7dd3fc"/>'
+            }),
+            c12: buildCustomerSceneSvg({
+              hair: '#0f172a',
+              skin: '#ecc093',
+              shirt: '#b45309',
+              accessory: 'none',
+              mood: 'smug',
+              propSvg:
+                '<rect x="72" y="106" width="22" height="24" fill="#dc2626"/>' +
+                '<rect x="76" y="114" width="14" height="5" fill="#facc15"/>' +
+                '<rect x="166" y="104" width="14" height="26" fill="#22c55e"/>'
+            })
+          },
+          documents: {
+            c1: buildIdCardSvg({
+              serial: 'ID-2002-0514',
+              name: '박민수',
+              birth: '2002-05-14',
+              issuer: '서울특별시 서대문구청',
+              itemTag: '주류 구매',
+              hair: '#1e293b',
+              skin: '#f5cfa0',
+              shirt: '#3b82f6',
+              cap: false
+            }),
+            c2: buildIdCardSvg({
+              serial: 'ID-2009-0821',
+              name: '김태호',
+              birth: '2009-08-21',
+              issuer: '서울특별시 마포구청',
+              itemTag: '담배 구매',
+              hair: '#0f172a',
+              skin: '#f3c697',
+              shirt: '#475569',
+              cap: true
+            }),
+            c3: buildCouponSvg({
+              serial: 'CPN-8841',
+              bg: '#fffbeb',
+              border: '#d97706',
+              badgeBg: '#b45309',
+              icon: 'snack',
+              tag: '2,000원 할인',
+              title: '심야 야식 할인 쿠폰',
+              expiry: '2026-11-28',
+              min: '4,000원 이상'
+            }),
+            c4: buildCouponSvg({
+              serial: 'CPN-3109',
+              bg: '#ecfdf5',
+              border: '#059669',
+              badgeBg: '#047857',
+              icon: 'bento',
+              tag: '1,000원 할인',
+              title: '도시락 1,000원 할인권',
+              expiry: '2026-12-31',
+              min: '5,000원 이상'
+            }),
+            c5: buildReceiptSvg({
+              serial: 'REC-9902',
+              branch: '강남역 2호점',
+              date: '2026-12-03 00:40',
+              line1: '1. 신라면 x1',
+              price1: '1,500원',
+              line2: '2. 컵밥 x1',
+              price2: '4,500원',
+              total: '6,000원'
+            }),
+            c6: buildReceiptSvg({
+              serial: 'REC-7410',
+              branch: '신촌본점',
+              date: '2026-12-02 21:10',
+              line1: '1. 장우산 x1',
+              price1: '8,000원',
+              line2: '2. 건전지 x1',
+              price2: '2,000원',
+              total: '13,000원'
+            }),
+            c7: buildReceiptSvg({
+              serial: 'REC-5521',
+              branch: '신촌본점',
+              date: '2026-12-03 01:58',
+              line1: '1. 생수 500ml x2',
+              price1: '2,000원',
+              line2: '2. 껌 x1',
+              price2: '1,000원',
+              total: '3,000원'
+            }),
+            c8: buildCouponSvg({
+              serial: 'CPN-9004',
+              bg: '#fef2f2',
+              border: '#dc2626',
+              badgeBg: '#b91c1c',
+              icon: 'vip',
+              tag: '3,000원 VIP',
+              title: 'VIP 3,000원 할인 쿠폰',
+              expiry: '2026-12-20',
+              min: '10,000원 이상'
+            }),
+            c9: buildReceiptSvg({
+              serial: 'REC-2104',
+              branch: '신촌본점',
+              date: '2026-11-20 19:30',
+              line1: '1. 샴푸 500ml x1',
+              price1: '6,000원',
+              line2: '2. 치약 x1',
+              price2: '3,000원',
+              total: '9,000원'
+            }),
+            c10: buildIdCardSvg({
+              serial: 'ID-1998-0311',
+              name: '이도현',
+              birth: '1998-03-11',
+              issuer: '서울특별시 종로구청',
+              itemTag: '주류·담배',
+              hair: '#7c2d12',
+              skin: '#e5b887',
+              shirt: '#0ea5e9',
+              cap: false
+            }),
+            c11: buildReceiptSvg({
+              serial: 'REC-6618',
+              branch: '신촌본점 (서유나)',
+              date: '2026-12-02 20:15',
+              line1: '1. 도시락 x1',
+              price1: '5,500원',
+              line2: '2. 생수 x1',
+              price2: '1,000원',
+              total: '6,500원'
+            }),
+            c12: buildCouponSvg({
+              serial: 'CPN-5027',
+              bg: '#fffbeb',
+              border: '#d97706',
+              badgeBg: '#b45309',
+              icon: 'snack',
+              tag: '2,000원 할인',
+              title: '회원 전용 할인 쿠폰',
+              expiry: '2026-12-25',
+              min: '4,000원 이상',
+              owner: '김철수'
+            }),
+            ID_CARD: '',
+            COUPON: '',
+            RECEIPT: ''
+          }
+        };
+
+        // 기본 게임 상수 설정 (기존 시급/벌금 계산 유지)
+        const BASE_WAGE = 10000;
+        const WAGE_STEP = 1000;
+        const PENALTY_STEP = 1000;
+        const SHIFT_HOURS = 4;
+        const CUSTOMER_TIME_LIMIT = 20;
+        const MAX_DAYS = 3;
+        const STORAGE_KEY = 'night_mart_stage3_best';
+
+        // 일차별 규칙 정의 (Day 1 -> Day 2 -> Day 3 마다 1개씩 규칙 추가)
+        const DAY_RULES = {
+          1: [
+            { text: '날짜: <strong>2026-12-03</strong>', isNew: false },
+            { text: '지점: <strong>신촌본점</strong>', isNew: false },
+            { text: '신분증: <strong>2007년생 이상 성인</strong>', isNew: false },
+            { text: '쿠폰: <strong>유효기간 내 · 최소결제 충족</strong>', isNew: false },
+            { text: '보상: <strong>정답 시급 +1,000원 / 오답·시간초과 벌금 1,000원</strong>', isNew: false }
+          ],
+          2: [
+            { text: '날짜: <strong>2026-12-03</strong>', isNew: false },
+            { text: '지점: <strong>신촌본점</strong>', isNew: false },
+            { text: '신분증: <strong>2007년생 이상 성인</strong>', isNew: false },
+            { text: '쿠폰: <strong>유효기간 내 · 최소결제 충족</strong>', isNew: false },
+            {
+              text: '[Day 2 추가] 영수증: <strong>신촌본점 · 합계 일치 · 3일 이내(12-01 이후)만 환불</strong>',
+              isNew: true
+            }
+          ],
+          3: [
+            { text: '날짜: <strong>2026-12-03</strong>', isNew: false },
+            { text: '지점: <strong>신촌본점</strong>', isNew: false },
+            { text: '신분증·쿠폰·영수증: <strong>성인 · 유효기간 · 3일 이내 · 합계 일치</strong>', isNew: false },
+            {
+              text: '[Day 3 추가] 본인 확인: <strong>손님 이름과 서류 성명·명의 일치 필수</strong>',
+              isNew: true
+            }
+          ]
+        };
+
+        const NEXT_DAY_UNLOCK_TEXT = {
+          1: '[Day 2 신규 규칙] 영수증 환불 시 "신촌본점 + 합계 일치"뿐만 아니라 결제일 3일 이내(2026-12-01 이후) 영수증만 환불할 수 있습니다.',
+          2: '[Day 3 신규 규칙] 타인 명의 도용을 막기 위해 손님 이름과 서류상 성명·명의가 반드시 일치해야 승인할 수 있습니다.'
+        };
+
+        // 손님 데이터 (기존 c1~c8 유지 + c9~c12 추가, Day 1~3 배치)
+        const CUSTOMER_MAP = {
+          c1: {
+            id: 'c1',
+            code: 'GUEST-01',
+            name: '박민수',
+            role: '성인 확인 · 주류 구매',
+            dialogue: '사장님, 퇴근길이라 참이슬 두 병이랑 새우깡 하나 계산해 주세요.',
+            basket: '참이슬 2병 + 새우깡 1봉 (4,800원)',
+            docType: 'ID_CARD',
+            docTypeLabel: '신분증',
+            docTitle: '주민등록증',
+            docSerial: 'ID-2002-0514',
+            styleClass: '',
+            fields: [
+              { key: 'name', label: '성명', value: '박민수' },
+              { key: 'birth', label: '생년월일', value: '2002-05-14', mono: true },
+              { key: 'issuer', label: '발급기관', value: '서울특별시 서대문구청' },
+              { key: 'note', label: '구매 제한 품목', value: '주류 (성인 인증 필요)' }
+            ],
+            isValid: true,
+            flagKey: null,
+            reason: '2002년생 성인(기준: 2007년생 이상)이며 신분증 정보에 모순이 없습니다.'
+          },
+          c2: {
+            id: 'c2',
+            code: 'GUEST-02',
+            name: '김태호',
+            role: '성인 확인 · 담배 구매',
+            dialogue: '저 대학생 맞고요, 신분증 여기 있어요. 말보로 레드 한 갑만 빨리 주세요.',
+            basket: '말보로 레드 1갑 (4,500원)',
+            docType: 'ID_CARD',
+            docTypeLabel: '신분증',
+            docTitle: '주민등록증',
+            docSerial: 'ID-2009-0821',
+            styleClass: '',
+            fields: [
+              { key: 'name', label: '성명', value: '김태호' },
+              { key: 'birth', label: '생년월일', value: '2009-08-21', mono: true },
+              { key: 'issuer', label: '발급기관', value: '서울특별시 마포구청' },
+              { key: 'note', label: '구매 제한 품목', value: '담배 (성인 인증 필요)' }
+            ],
+            isValid: false,
+            flagKey: 'birth',
+            reason: '2009년생 미성년자입니다. 담배·주류는 2007년생 이상만 구매할 수 있습니다.'
+          },
+          c3: {
+            id: 'c3',
+            code: 'GUEST-03',
+            name: '이서연',
+            role: '할인 쿠폰 사용',
+            dialogue: '삼각김밥이랑 캔커피 사려는데, 모바일에 있는 2,000원 할인 쿠폰 적용해 주세요.',
+            basket: '참치마요 삼각김밥 + 캔커피 (4,500원)',
+            docType: 'COUPON',
+            docTypeLabel: '쿠폰',
+            docTitle: '심야 야식 할인 쿠폰',
+            docSerial: 'CPN-8841',
+            styleClass: 'coupon-style',
+            fields: [
+              { key: 'title', label: '혜택 내용', value: '전 품목 2,000원 할인' },
+              { key: 'expiry', label: '유효기간', value: '2026-11-28 까지', mono: true },
+              { key: 'minAmount', label: '최소 결제 조건', value: '4,000원 이상 구매 시', mono: true },
+              { key: 'cart', label: '현재 구매 금액', value: '4,500원', mono: true }
+            ],
+            isValid: false,
+            flagKey: 'expiry',
+            reason: '쿠폰 유효기간(2026-11-28)이 오늘 날짜(2026-12-03)를 지나 만료되었습니다.'
+          },
+          c4: {
+            id: 'c4',
+            code: 'GUEST-04',
+            name: '최우진',
+            role: '할인 쿠폰 사용',
+            dialogue: '야근하고 배고파서 도시락 하나 사요. 1,000원 할인 쿠폰 조건 맞죠?',
+            basket: '제육 도시락 1개 (5,200원)',
+            docType: 'COUPON',
+            docTypeLabel: '쿠폰',
+            docTitle: '도시락 1,000원 할인권',
+            docSerial: 'CPN-3109',
+            styleClass: 'coupon-style',
+            fields: [
+              { key: 'title', label: '혜택 내용', value: '도시락 1,000원 즉시 할인' },
+              { key: 'expiry', label: '유효기간', value: '2026-12-31 까지', mono: true },
+              { key: 'minAmount', label: '최소 결제 조건', value: '5,000원 이상 구매 시', mono: true },
+              { key: 'cart', label: '현재 구매 금액', value: '5,200원', mono: true }
+            ],
+            isValid: true,
+            flagKey: null,
+            reason: '유효기간(2026-12-31)과 최소 결제 금액(5,000원 이상) 조건을 모두 충족했습니다.'
+          },
+          c5: {
+            id: 'c5',
+            code: 'GUEST-05',
+            name: '정진상',
+            role: '영수증 환불 요청',
+            dialogue: '아까 산 라면이랑 컵밥 안 먹을래요. 영수증 갖고 왔으니 지금 바로 환불해 줘요.',
+            basket: '환불 요청 품목 (영수증 지참)',
+            docType: 'RECEIPT',
+            docTypeLabel: '영수증',
+            docTitle: '구매 영수증',
+            docSerial: 'REC-9902',
+            styleClass: 'receipt-style',
+            fields: [
+              { key: 'branch', label: '발행 지점', value: '강남역 2호점' },
+              { key: 'date', label: '결제 일시', value: '2026-12-03 00:40', mono: true },
+              { key: 'items', label: '결제 품목', value: '신라면(1,500) + 컵밥(4,500)' },
+              { key: 'total', label: '영수증 합계', value: '6,000원', mono: true }
+            ],
+            isValid: false,
+            flagKey: 'branch',
+            reason: '타 지점(강남역 2호점) 영수증이므로 우리 지점(신촌본점)에서 환불할 수 없습니다.'
+          },
+          c6: {
+            id: 'c6',
+            code: 'GUEST-06',
+            name: '한지민',
+            role: '영수증 환불 요청',
+            dialogue: '어제 여기서 산 우산이 고장 나서 환불받으려고요. 영수증 합계대로 13,000원 돌려주세요.',
+            basket: '장우산 + 건전지 환불 요청',
+            docType: 'RECEIPT',
+            docTypeLabel: '영수증',
+            docTitle: '구매 영수증',
+            docSerial: 'REC-7410',
+            styleClass: 'receipt-style',
+            fields: [
+              { key: 'branch', label: '발행 지점', value: '신촌본점' },
+              { key: 'date', label: '결제 일시', value: '2026-12-02 21:10', mono: true },
+              { key: 'items', label: '결제 품목', value: '장우산(8,000) + 건전지(2,000)' },
+              { key: 'total', label: '영수증 합계', value: '13,000원', mono: true }
+            ],
+            isValid: false,
+            flagKey: 'total',
+            reason: '품목 실제 합계는 10,000원(8,000+2,000)인데 영수증 합계가 13,000원으로 불일치합니다.'
+          },
+          c7: {
+            id: 'c7',
+            code: 'GUEST-07',
+            name: '오성민',
+            role: '영수증 환불 요청',
+            dialogue: '죄송한데 방금 산 생수랑 껌을 잘못 골라서 환불하고 다시 살게요.',
+            basket: '생수 2병 + 껌 1통 환불 요청',
+            docType: 'RECEIPT',
+            docTypeLabel: '영수증',
+            docTitle: '구매 영수증',
+            docSerial: 'REC-5521',
+            styleClass: 'receipt-style',
+            fields: [
+              { key: 'branch', label: '발행 지점', value: '신촌본점' },
+              { key: 'date', label: '결제 일시', value: '2026-12-03 01:58', mono: true },
+              { key: 'items', label: '결제 품목', value: '생수 2병(2,000) + 껌(1,000)' },
+              { key: 'total', label: '영수증 합계', value: '3,000원', mono: true }
+            ],
+            isValid: true,
+            flagKey: null,
+            reason: '신촌본점 영수증이고 3일 이내 발행되었으며 합계(3,000원)도 정확히 일치합니다.'
+          },
+          c8: {
+            id: 'c8',
+            code: 'GUEST-08',
+            name: '강도영',
+            role: '할인 쿠폰 사용',
+            dialogue: '바코드 찍으면 알아서 할인되는 거 아닌가요? VIP 쿠폰이니까 얼른 3,000원 빼주세요.',
+            basket: '컵라면 + 생수 (3,500원)',
+            docType: 'COUPON',
+            docTypeLabel: '쿠폰',
+            docTitle: 'VIP 3,000원 할인 쿠폰',
+            docSerial: 'CPN-9004',
+            styleClass: 'coupon-style',
+            fields: [
+              { key: 'title', label: '혜택 내용', value: '3,000원 할인' },
+              { key: 'expiry', label: '유효기간', value: '2026-12-20 까지', mono: true },
+              { key: 'minAmount', label: '최소 결제 조건', value: '10,000원 이상 구매 시', mono: true },
+              { key: 'cart', label: '현재 구매 금액', value: '3,500원', mono: true }
+            ],
+            isValid: false,
+            flagKey: 'minAmount',
+            reason: '최소 결제 조건(10,000원 이상)보다 현재 구매 금액(3,500원)이 부족합니다.'
+          },
+          c9: {
+            id: 'c9',
+            code: 'GUEST-09',
+            name: '송하늘',
+            role: '영수증 환불 요청 (Day 2 규칙)',
+            dialogue: '집에 두었던 샴푸랑 치약 안 쓸 것 같아서요. 신촌본점 영수증이니 환불해 주세요.',
+            basket: '샴푸 + 치약 환불 요청',
+            docType: 'RECEIPT',
+            docTypeLabel: '영수증',
+            docTitle: '구매 영수증',
+            docSerial: 'REC-2104',
+            styleClass: 'receipt-style',
+            fields: [
+              { key: 'branch', label: '발행 지점', value: '신촌본점' },
+              { key: 'date', label: '결제 일시', value: '2026-11-20 19:30', mono: true },
+              { key: 'items', label: '결제 품목', value: '샴푸(6,000) + 치약(3,000)' },
+              { key: 'total', label: '영수증 합계', value: '9,000원', mono: true }
+            ],
+            isValid: false,
+            flagKey: 'date',
+            reason: '결제 일시(2026-11-20)가 환불 가능 기한인 3일 이내(2026-12-01 이후)를 지났습니다.'
+          },
+          c10: {
+            id: 'c10',
+            code: 'GUEST-10',
+            name: '윤재현',
+            role: '본인 확인 · 주류/담배 (Day 3 규칙)',
+            dialogue: '제가 윤재현이고요, 급하게 나오느라 대충 챙겼는데 성인 맞으니 빨리 계산해 줘요.',
+            basket: '담배 1보루 + 맥주 4캔 (55,000원)',
+            docType: 'ID_CARD',
+            docTypeLabel: '신분증',
+            docTitle: '주민등록증',
+            docSerial: 'ID-1998-0311',
+            styleClass: '',
+            fields: [
+              { key: 'name', label: '성명', value: '이도현' },
+              { key: 'birth', label: '생년월일', value: '1998-03-11', mono: true },
+              { key: 'issuer', label: '발급기관', value: '서울특별시 종로구청' },
+              { key: 'note', label: '구매 제한 품목', value: '주류·담배 (본인 확인 필수)' }
+            ],
+            isValid: false,
+            flagKey: 'name',
+            reason: '손님(윤재현)과 신분증 성명(이도현)이 달라 타인 신분증으로 판정됩니다.'
+          },
+          c11: {
+            id: 'c11',
+            code: 'GUEST-11',
+            name: '서유나',
+            role: '영수증 환불 · 본인 확인',
+            dialogue: '제가 어제 결제한 서유나인데요, 영수증이랑 신촌본점 내역 확인하고 환불 부탁드려요.',
+            basket: '도시락 + 생수 환불 요청',
+            docType: 'RECEIPT',
+            docTypeLabel: '영수증',
+            docTitle: '구매 영수증',
+            docSerial: 'REC-6618',
+            styleClass: 'receipt-style',
+            fields: [
+              { key: 'owner', label: '구매자 · 지점', value: '서유나 · 신촌본점' },
+              { key: 'date', label: '결제 일시', value: '2026-12-02 20:15', mono: true },
+              { key: 'items', label: '결제 품목', value: '도시락(5,500) + 생수(1,000)' },
+              { key: 'total', label: '영수증 합계', value: '6,500원', mono: true }
+            ],
+            isValid: true,
+            flagKey: null,
+            reason: '손님(서유나)과 명의가 일치하고 신촌본점·3일 이내·합계(6,500원) 모두 정상입니다.'
+          },
+          c12: {
+            id: 'c12',
+            code: 'GUEST-12',
+            name: '조진우',
+            role: '회원 쿠폰 · 본인 확인 (Day 3 규칙)',
+            dialogue: '친구가 자기 쿠폰 쓰라고 넘겨줬어요. 어차피 금액 넘었으니 2,000원 깎아주세요.',
+            basket: '불닭볶음면 + 탄산음료 (4,200원)',
+            docType: 'COUPON',
+            docTypeLabel: '쿠폰',
+            docTitle: '회원 전용 2,000원 할인 쿠폰',
+            docSerial: 'CPN-5027',
+            styleClass: 'coupon-style',
+            fields: [
+              { key: 'owner', label: '쿠폰 명의자', value: '김철수' },
+              { key: 'expiry', label: '유효기간', value: '2026-12-25 까지', mono: true },
+              { key: 'minAmount', label: '최소 결제 조건', value: '4,000원 이상 구매 시', mono: true },
+              { key: 'cart', label: '현재 구매 금액', value: '4,200원', mono: true }
+            ],
+            isValid: false,
+            flagKey: 'owner',
+            reason: '손님(조진우)과 쿠폰 명의자(김철수)가 일치하지 않아 사용할 수 없습니다.'
+          }
+        };
+
+        const DAY_CUSTOMER_IDS = {
+          1: ['c1', 'c2', 'c3', 'c4'],
+          2: ['c5', 'c6', 'c7', 'c9'],
+          3: ['c8', 'c10', 'c11', 'c12']
+        };
+
+        // 게임 상태
+        let state = {
+          day: 1,
+          queue: [],
+          index: 0,
+          wage: BASE_WAGE,
+          accumulatedPay: 0,
+          dayPenalty: 0,
+          totalPenalty: 0,
+          dayCorrect: 0,
+          totalCorrect: 0,
+          totalCustomers: 0,
+          locked: false,
+          muted: false,
+          remainTime: CUSTOMER_TIME_LIMIT,
+          lastDecision: null,
+          dayHistory: [],
+          allHistory: []
+        };
+
+        let nextTimerId = null;
+        let countdownIntervalId = null;
+        let customerTimerId = null;
+        let flashTimerId = null;
+        let audioCtx = null;
+
+        // DOM 요소 캐시
+        const el = {
+          screenFlash: document.getElementById('screen-flash'),
+          hudDay: document.getElementById('hud-day'),
+          hudProgress: document.getElementById('hud-progress'),
+          hudTimer: document.getElementById('hud-timer'),
+          timerFill: document.getElementById('timer-fill'),
+          hudWage: document.getElementById('hud-wage'),
+          hudPenalty: document.getElementById('hud-penalty'),
+          hudTotal: document.getElementById('hud-total'),
+          btnMute: document.getElementById('btn-mute'),
+          btnTopRestart: document.getElementById('btn-top-restart'),
+          rulesTitle: document.getElementById('rules-title'),
+          rulesList: document.getElementById('rules-list'),
+          counterDayLabel: document.getElementById('counter-day-label'),
+          playView: document.getElementById('play-view'),
+          resultView: document.getElementById('result-view'),
+          customerName: document.getElementById('customer-name'),
+          customerTag: document.getElementById('customer-tag'),
+          customerVisual: document.getElementById('customer-visual'),
+          customerDialogue: document.getElementById('customer-dialogue'),
+          customerBasket: document.getElementById('customer-basket'),
+          docTypeLabel: document.getElementById('doc-type-label'),
+          docCard: document.getElementById('document-card'),
+          docTitle: document.getElementById('doc-title'),
+          docSerial: document.getElementById('doc-serial'),
+          docVisual: document.getElementById('doc-visual'),
+          docFields: document.getElementById('doc-fields'),
+          stampOverlay: document.getElementById('stamp-overlay'),
+          btnZoomOpen: document.getElementById('btn-zoom-open'),
+          zoomModal: document.getElementById('zoom-modal'),
+          btnZoomClose: document.getElementById('btn-zoom-close'),
+          zoomDocCard: document.getElementById('zoom-doc-card'),
+          zoomDocTitle: document.getElementById('zoom-doc-title'),
+          zoomDocSerial: document.getElementById('zoom-doc-serial'),
+          zoomDocVisual: document.getElementById('zoom-doc-visual'),
+          zoomDocFields: document.getElementById('zoom-doc-fields'),
+          zoomStampOverlay: document.getElementById('zoom-stamp-overlay'),
+          feedbackBox: document.getElementById('feedback-box'),
+          feedbackDefault: document.getElementById('feedback-default'),
+          feedbackResult: document.getElementById('feedback-result'),
+          feedbackStatus: document.getElementById('feedback-status'),
+          feedbackDelta: document.getElementById('feedback-delta'),
+          feedbackReason: document.getElementById('feedback-reason'),
+          nextCountdown: document.getElementById('next-countdown'),
+          btnNextNow: document.getElementById('btn-next-now'),
+          btnApprove: document.getElementById('btn-approve'),
+          btnReject: document.getElementById('btn-reject'),
+          resultTitle: document.getElementById('result-title'),
+          resultGrade: document.getElementById('result-grade'),
+          resAccLabel: document.getElementById('res-acc-label'),
+          resAccuracy: document.getElementById('res-accuracy'),
+          resWage: document.getElementById('res-wage'),
+          resPenLabel: document.getElementById('res-pen-label'),
+          resPenalty: document.getElementById('res-penalty'),
+          resTotLabel: document.getElementById('res-tot-label'),
+          resTotal: document.getElementById('res-total'),
+          nextRuleBanner: document.getElementById('next-rule-banner'),
+          nextRuleLabel: document.getElementById('next-rule-label'),
+          nextRuleDesc: document.getElementById('next-rule-desc'),
+          logSectionTitle: document.getElementById('log-section-title'),
+          historyList: document.getElementById('history-list'),
+          bestRecord: document.getElementById('best-record'),
+          btnResultAction: document.getElementById('btn-result-action')
+        };
+
+        // =====================================================================
+        // Web Audio API 짧은 효과음 & 화면 테두리 빛 연출
+        // =====================================================================
+        function ensureAudio() {
+          if (state.muted) {
+            return null;
+          }
+          const AudioCtor = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtor) {
+            return null;
+          }
+          if (!audioCtx) {
+            audioCtx = new AudioCtor();
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(function () {});
+          }
+          return audioCtx;
+        }
+
+        function playTone(freqStart, freqEnd, duration, type, volume, delaySec) {
+          const ctx = ensureAudio();
+          if (!ctx) {
+            return;
+          }
+          const start = ctx.currentTime + (delaySec || 0);
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = type || 'sine';
+          osc.frequency.setValueAtTime(freqStart, start);
+          if (freqEnd && freqEnd !== freqStart) {
+            osc.frequency.exponentialRampToValueAtTime(freqEnd, start + duration);
+          }
+          gain.gain.setValueAtTime(volume || 0.1, start);
+          gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(start);
+          osc.stop(start + duration);
+        }
+
+        function playSoundEffect(kind) {
+          if (state.muted) {
+            return;
+          }
+          if (kind === 'correct') {
+            playTone(180, 70, 0.05, 'triangle', 0.12, 0);
+            playTone(880, 880, 0.08, 'sine', 0.1, 0.05);
+            playTone(1318, 1318, 0.13, 'sine', 0.11, 0.12);
+          } else if (kind === 'wrong') {
+            playTone(150, 65, 0.06, 'triangle', 0.11, 0);
+            playTone(210, 120, 0.22, 'sawtooth', 0.08, 0.04);
+          } else if (kind === 'dayclear') {
+            playTone(523, 523, 0.1, 'sine', 0.09, 0);
+            playTone(659, 659, 0.1, 'sine', 0.09, 0.09);
+            playTone(784, 784, 0.18, 'sine', 0.1, 0.18);
+          }
+        }
+
+        function triggerScreenFlash(isCorrect) {
+          if (flashTimerId !== null) {
+            clearTimeout(flashTimerId);
+            flashTimerId = null;
+          }
+          el.screenFlash.className = 'screen-flash ' + (isCorrect ? 'flash-correct' : 'flash-wrong');
+          flashTimerId = setTimeout(function () {
+            el.screenFlash.className = 'screen-flash';
+            flashTimerId = null;
+          }, 480);
+        }
+
+        function toggleMute() {
+          state.muted = !state.muted;
+          el.btnMute.textContent = state.muted ? '효과음: 꺼짐' : '효과음: 켜짐';
+          el.btnMute.setAttribute('aria-pressed', state.muted ? 'true' : 'false');
+          el.btnMute.classList.toggle('muted', state.muted);
+          if (!state.muted) {
+            playTone(660, 880, 0.08, 'sine', 0.08, 0);
+          }
+        }
+
+        // =====================================================================
+        // 유틸 & 렌더링
+        // =====================================================================
+        function formatWon(amount) {
+          return amount.toLocaleString('ko-KR') + '원';
+        }
+
+        function calcCurrentDayPay() {
+          return Math.max(0, state.wage * SHIFT_HOURS - state.dayPenalty);
+        }
+
+        function calcTotalAccumulatedPay() {
+          return state.accumulatedPay + calcCurrentDayPay();
+        }
+
+        function shuffleCopy(list) {
+          const copy = list.slice();
+          for (let i = copy.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            const temp = copy[i];
+            copy[i] = copy[j];
+            copy[j] = temp;
+          }
+          return copy;
+        }
+
+        function clearTimers() {
+          if (nextTimerId !== null) {
+            clearTimeout(nextTimerId);
+            nextTimerId = null;
+          }
+          if (countdownIntervalId !== null) {
+            clearInterval(countdownIntervalId);
+            countdownIntervalId = null;
+          }
+          if (customerTimerId !== null) {
+            clearInterval(customerTimerId);
+            customerTimerId = null;
+          }
+        }
+
+        function renderDayRules(day) {
+          const rules = DAY_RULES[day] || DAY_RULES[1];
+          el.rulesTitle.textContent = 'Day ' + day + ' 오늘의 근무 규칙';
+          el.counterDayLabel.textContent = 'DAY ' + day + ' SHIFT';
+
+          el.rulesList.innerHTML = '';
+          rules.forEach(function (rule, idx) {
+            if (idx > 0) {
+              const sep = document.createElement('span');
+              sep.className = 'hud-sep';
+              sep.setAttribute('aria-hidden', 'true');
+              sep.textContent = '·';
+              el.rulesList.appendChild(sep);
+            }
+            const item = document.createElement('span');
+            item.className = 'rule-item' + (rule.isNew ? ' new-rule' : '');
+            item.innerHTML = rule.text;
+            el.rulesList.appendChild(item);
+          });
+        }
+
+        function createDarkCard(codeText, titleText, subText, subClass) {
+          const card = document.createElement('div');
+          card.className = 'dark-media-card';
+
+          const code = document.createElement('div');
+          code.className = 'dark-card-code';
+          code.textContent = codeText;
+
+          const title = document.createElement('div');
+          title.className = 'dark-card-title';
+          title.textContent = titleText;
+
+          const sub = document.createElement('div');
+          sub.className = 'dark-card-sub' + (subClass ? ' ' + subClass : '');
+          sub.textContent = subText;
+
+          card.appendChild(code);
+          card.appendChild(title);
+          card.appendChild(sub);
+          return card;
+        }
+
+        function renderAssetSlot(container, src, altText, imgClass, fallbackCode, fallbackTitle, fallbackSub, subClass) {
+          container.innerHTML = '';
+          const trimmed = typeof src === 'string' ? src.trim() : '';
+
+          if (trimmed !== '') {
+            const img = document.createElement('img');
+            img.src = trimmed;
+            img.alt = altText;
+            img.referrerPolicy = 'no-referrer';
+            img.className = imgClass;
+            img.addEventListener('error', function () {
+              container.innerHTML = '';
+              container.appendChild(createDarkCard(fallbackCode, fallbackTitle, fallbackSub, subClass));
+            });
+            container.appendChild(img);
+          } else {
+            container.appendChild(createDarkCard(fallbackCode, fallbackTitle, fallbackSub, subClass));
+          }
+        }
+
+        function renderCustomerVisual(customer, mood) {
+          let subText = '응대 상태: 대기 중';
+          let subClass = '';
+          if (mood === 'happy') {
+            subText = '응대 상태: 만족함';
+            subClass = 'mood-happy';
+          } else if (mood === 'angry') {
+            subText = '응대 상태: 불만 · 항의';
+            subClass = 'mood-angry';
+          }
+
+          renderAssetSlot(
+            el.customerVisual,
+            ASSETS.customers[customer.id],
+            customer.name + ' 손님 이미지',
+            'customer-photo',
+            customer.code,
+            customer.name,
+            subText,
+            subClass
+          );
+        }
+
+        function renderDocumentVisual(container, customer) {
+          const docSrc = ASSETS.documents[customer.id] || ASSETS.documents[customer.docType];
+          renderAssetSlot(
+            container,
+            docSrc,
+            customer.docTitle + ' 이미지',
+            'doc-photo',
+            customer.docSerial,
+            customer.docTypeLabel + ' 이미지 카드',
+            'ASSETS.documents.' + customer.id + ' 미설정',
+            ''
+          );
+        }
+
+        function updateTimerDisplay() {
+          const sec = Math.max(0, state.remainTime);
+          const ratio = sec / CUSTOMER_TIME_LIMIT;
+
+          el.timerFill.style.transform = 'scaleX(' + ratio + ')';
+          el.hudTimer.className = 'hud-value timer';
+          el.timerFill.className = 'timer-fill';
+
+          if (sec <= 4) {
+            el.hudTimer.classList.add('urgent');
+            el.timerFill.classList.add('urgent');
+            el.hudTimer.textContent = sec + '초 (임박)';
+          } else if (sec <= 8) {
+            el.hudTimer.classList.add('warning');
+            el.timerFill.classList.add('warning');
+            el.hudTimer.textContent = sec + '초';
+          } else {
+            el.hudTimer.textContent = sec + '초';
+          }
+        }
+
+        function updateHud(isDaySettled) {
+          const totalCount = state.queue.length;
+          const displayIdx = Math.min(state.index + 1, totalCount);
+          el.hudDay.textContent = 'Day ' + state.day + ' / ' + MAX_DAYS;
+          el.hudProgress.textContent = displayIdx + ' / ' + totalCount;
+          el.hudWage.textContent = formatWon(state.wage);
+          el.hudPenalty.textContent = formatWon(state.totalPenalty);
+          el.hudTotal.textContent = formatWon(isDaySettled ? state.accumulatedPay : calcTotalAccumulatedPay());
+          updateTimerDisplay();
+        }
+
+        function startCustomerTimer() {
+          if (customerTimerId !== null) {
+            clearInterval(customerTimerId);
+          }
+          state.remainTime = CUSTOMER_TIME_LIMIT;
+          updateTimerDisplay();
+
+          customerTimerId = setInterval(function () {
+            if (state.locked) {
+              clearInterval(customerTimerId);
+              customerTimerId = null;
+              return;
+            }
+            state.remainTime -= 1;
+            updateTimerDisplay();
+
+            if (state.remainTime <= 0) {
+              clearInterval(customerTimerId);
+              customerTimerId = null;
+              handleTimeout();
+            }
+          }, 1000);
+        }
+
+        function buildDocumentFields(container, customer, highlightFlag) {
+          container.innerHTML = '';
+          customer.fields.forEach(function (field) {
+            const box = document.createElement('div');
+            box.className = 'doc-field';
+            box.dataset.key = field.key;
+            if (highlightFlag && customer.flagKey === field.key) {
+              box.classList.add('flagged');
+            }
+
+            const lbl = document.createElement('div');
+            lbl.className = 'field-label';
+            lbl.textContent = field.label;
+
+            const val = document.createElement('div');
+            val.className = 'field-value' + (field.mono ? ' mono' : '');
+            val.textContent = field.value;
+
+            box.appendChild(lbl);
+            box.appendChild(val);
+            container.appendChild(box);
+          });
+        }
+
+        function openZoomModal() {
+          if (el.playView.classList.contains('hidden')) {
+            return;
+          }
+          const customer = state.queue[state.index];
+          el.zoomDocCard.className = 'zoom-document-card' + (customer.styleClass ? ' ' + customer.styleClass : '');
+          el.zoomDocTitle.textContent = customer.docTitle;
+          el.zoomDocSerial.textContent = customer.docSerial;
+
+          renderDocumentVisual(el.zoomDocVisual, customer);
+          buildDocumentFields(el.zoomDocFields, customer, state.locked);
+
+          if (state.lastDecision) {
+            el.zoomStampOverlay.textContent = state.lastDecision.label;
+            el.zoomStampOverlay.className = 'stamp-overlay visible ' + state.lastDecision.style;
+          } else {
+            el.zoomStampOverlay.className = 'stamp-overlay';
+            el.zoomStampOverlay.textContent = '';
+          }
+
+          el.zoomModal.classList.remove('hidden');
+          el.btnZoomClose.focus();
+        }
+
+        function closeZoomModal() {
+          if (!el.zoomModal.classList.contains('hidden')) {
+            el.zoomModal.classList.add('hidden');
+          }
+        }
+
+        function renderCustomer() {
+          const customer = state.queue[state.index];
+          state.locked = false;
+          state.lastDecision = null;
+          clearTimers();
+          closeZoomModal();
+
+          el.customerName.textContent = customer.name;
+          el.customerTag.textContent = customer.role;
+          el.customerDialogue.textContent = '"' + customer.dialogue + '"';
+          el.customerBasket.textContent = customer.basket;
+
+          renderCustomerVisual(customer, 'neutral');
+
+          el.docTypeLabel.textContent = customer.docTypeLabel;
+          el.docTitle.textContent = customer.docTitle;
+          el.docSerial.textContent = customer.docSerial;
+
+          el.docCard.className = 'document-card' + (customer.styleClass ? ' ' + customer.styleClass : '');
+          el.stampOverlay.className = 'stamp-overlay';
+          el.stampOverlay.textContent = '';
+
+          renderDocumentVisual(el.docVisual, customer);
+          buildDocumentFields(el.docFields, customer, false);
+
+          el.feedbackBox.className = 'feedback-box';
+          el.feedbackDefault.classList.remove('hidden');
+          el.feedbackResult.classList.add('hidden');
+
+          el.btnApprove.disabled = false;
+          el.btnReject.disabled = false;
+
+          updateHud(false);
+          startCustomerTimer();
+        }
+
+        function advanceCustomer() {
+          clearTimers();
+          closeZoomModal();
+          state.index += 1;
+          if (state.index >= state.queue.length) {
+            showDayResult();
+          } else {
+            renderCustomer();
+          }
+        }
+
+        function scheduleNextCustomer() {
+          let remainSec = 3;
+          const isLast = state.index + 1 >= state.queue.length;
+          el.btnNextNow.textContent = isLast ? 'Day ' + state.day + ' 정산 보기' : '다음 손님 바로 오기';
+          el.nextCountdown.textContent = remainSec + '초 후 자동으로 넘어갑니다';
+
+          countdownIntervalId = setInterval(function () {
+            remainSec -= 1;
+            if (remainSec > 0) {
+              el.nextCountdown.textContent = remainSec + '초 후 자동으로 넘어갑니다';
+            }
+          }, 1000);
+
+          nextTimerId = setTimeout(advanceCustomer, 3000);
+        }
+
+        function handleTimeout() {
+          if (state.locked) {
+            return;
+          }
+          state.locked = true;
+          clearTimers();
+          closeZoomModal();
+
+          el.btnApprove.disabled = true;
+          el.btnReject.disabled = true;
+
+          const customer = state.queue[state.index];
+          state.dayPenalty += PENALTY_STEP;
+          state.totalPenalty += PENALTY_STEP;
+          state.lastDecision = { label: '시간초과', style: 'reject' };
+
+          el.stampOverlay.textContent = '시간초과';
+          el.stampOverlay.className = 'stamp-overlay visible reject';
+          el.docCard.classList.add('shake');
+
+          if (customer.flagKey) {
+            const flagged = el.docFields.querySelector('[data-key="' + customer.flagKey + '"]');
+            if (flagged) {
+              flagged.classList.add('flagged');
+            }
+          }
+
+          renderCustomerVisual(customer, 'angry');
+          triggerScreenFlash(false);
+          playSoundEffect('wrong');
+
+          const entry = {
+            day: state.day,
+            name: customer.name,
+            docTypeLabel: customer.docTypeLabel,
+            userChoice: '시간 초과',
+            correctChoice: customer.isValid ? '승인' : '거절',
+            isCorrect: false,
+            reason: customer.reason
+          };
+          state.dayHistory.push(entry);
+          state.allHistory.push(entry);
+
+          updateHud(false);
+
+          el.feedbackDefault.classList.add('hidden');
+          el.feedbackResult.classList.remove('hidden');
+          el.feedbackBox.className = 'feedback-box wrong';
+          el.feedbackStatus.className = 'feedback-status wrong';
+          el.feedbackStatus.textContent = '[시간 초과] 제한 시간(20초) 내에 판정하지 못했습니다';
+          el.feedbackDelta.textContent = '벌금 +' + formatWon(PENALTY_STEP);
+          el.feedbackReason.textContent = '정답은 [' + (customer.isValid ? '승인' : '거절') + '] — ' + customer.reason;
+
+          scheduleNextCustomer();
+        }
+
+        function handleJudgment(choiceApprove) {
+          if (state.locked) {
+            return;
+          }
+          state.locked = true;
+          clearTimers();
+          closeZoomModal();
+
+          el.btnApprove.disabled = true;
+          el.btnReject.disabled = true;
+
+          const customer = state.queue[state.index];
+          const isCorrect = choiceApprove === customer.isValid;
+
+          state.lastDecision = {
+            label: choiceApprove ? '승인' : '거절',
+            style: choiceApprove ? 'approve' : 'reject'
+          };
+
+          el.stampOverlay.textContent = state.lastDecision.label;
+          el.stampOverlay.className = 'stamp-overlay visible ' + state.lastDecision.style;
+
+          if (customer.flagKey) {
+            const flagged = el.docFields.querySelector('[data-key="' + customer.flagKey + '"]');
+            if (flagged) {
+              flagged.classList.add('flagged');
+            }
+          }
+
+          if (isCorrect) {
+            state.wage += WAGE_STEP;
+            state.dayCorrect += 1;
+            state.totalCorrect += 1;
+            renderCustomerVisual(customer, choiceApprove ? 'happy' : 'angry');
+            triggerScreenFlash(true);
+            playSoundEffect('correct');
+          } else {
+            state.dayPenalty += PENALTY_STEP;
+            state.totalPenalty += PENALTY_STEP;
+            el.docCard.classList.add('shake');
+            renderCustomerVisual(customer, 'angry');
+            triggerScreenFlash(false);
+            playSoundEffect('wrong');
+          }
+
+          const entry = {
+            day: state.day,
+            name: customer.name,
+            docTypeLabel: customer.docTypeLabel,
+            userChoice: choiceApprove ? '승인' : '거절',
+            correctChoice: customer.isValid ? '승인' : '거절',
+            isCorrect: isCorrect,
+            reason: customer.reason
+          };
+          state.dayHistory.push(entry);
+          state.allHistory.push(entry);
+
+          updateHud(false);
+
+          el.feedbackDefault.classList.add('hidden');
+          el.feedbackResult.classList.remove('hidden');
+          el.feedbackBox.className = 'feedback-box ' + (isCorrect ? 'correct' : 'wrong');
+          el.feedbackStatus.className = 'feedback-status ' + (isCorrect ? 'correct' : 'wrong');
+          el.feedbackStatus.textContent = isCorrect ? '[정답] 정확한 검수입니다' : '[오답] 잘못된 판정입니다';
+          el.feedbackDelta.textContent = isCorrect
+            ? '시급 +' + formatWon(WAGE_STEP)
+            : '벌금 +' + formatWon(PENALTY_STEP);
+          el.feedbackReason.textContent = customer.reason;
+
+          scheduleNextCustomer();
+        }
+
+        function getFinalGradeLabel(accuracyPct) {
+          if (accuracyPct === 100) {
+            return 'S등급 · 본사 직영점장 스카우트 엔딩';
+          }
+          if (accuracyPct >= 75) {
+            return 'A등급 · 믿음직한 야간 에이스 엔딩';
+          }
+          if (accuracyPct >= 50) {
+            return 'B등급 · 무사히 3일차 완주 엔딩';
+          }
+          return 'C등급 · 점장님 시말서 면담 엔딩';
+        }
+
+        function updateBestRecord(totalPay, isFinalDay) {
+          let prevBest = 0;
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+              prevBest = Number(raw) || 0;
+            }
+            if (isFinalDay) {
+              const nextBest = Math.max(prevBest, totalPay);
+              localStorage.setItem(STORAGE_KEY, String(nextBest));
+              if (totalPay > prevBest) {
+                el.bestRecord.textContent = '3일 완주 신기록! 역대 최고 누적 급여: ' + formatWon(nextBest);
+              } else {
+                el.bestRecord.textContent = '역대 최고 3일 누적 급여: ' + formatWon(prevBest);
+              }
+            } else {
+              el.bestRecord.textContent = prevBest > 0
+                ? '역대 최고 3일 누적 급여: ' + formatWon(prevBest)
+                : 'Day 3까지 완주하면 최고 누적 급여가 기록됩니다.';
+            }
+          } catch (err) {
+            el.bestRecord.textContent = '누적 급여: ' + formatWon(totalPay);
+          }
+        }
+
+        function renderHistoryList(items, showDayPrefix) {
+          el.historyList.innerHTML = '';
+          items.forEach(function (item) {
+            const card = document.createElement('div');
+            card.className = 'history-item';
+
+            const top = document.createElement('div');
+            top.className = 'history-item-top';
+
+            const left = document.createElement('span');
+            left.textContent =
+              (showDayPrefix ? '[Day ' + item.day + '] ' : '') +
+              item.name +
+              ' (' +
+              item.docTypeLabel +
+              ')';
+
+            const right = document.createElement('span');
+            right.className = item.isCorrect ? 'history-ok' : 'history-bad';
+            right.textContent = item.isCorrect
+              ? '[정답] ' + item.userChoice
+              : '[오답] ' + item.userChoice + ' (정답: ' + item.correctChoice + ')';
+
+            const reason = document.createElement('div');
+            reason.className = 'history-reason';
+            reason.textContent = item.reason;
+
+            top.appendChild(left);
+            top.appendChild(right);
+            card.appendChild(top);
+            card.appendChild(reason);
+            el.historyList.appendChild(card);
+          });
+        }
+
+        function showDayResult() {
+          clearTimers();
+          closeZoomModal();
+          playSoundEffect('dayclear');
+
+          const dayEarned = calcCurrentDayPay();
+          state.accumulatedPay += dayEarned;
+          updateHud(true);
+
+          el.playView.classList.add('hidden');
+          el.resultView.classList.remove('hidden');
+
+          const isFinalDay = state.day >= MAX_DAYS;
+
+          if (!isFinalDay) {
+            const dayTotal = state.queue.length;
+            const dayAccPct = Math.round((state.dayCorrect / dayTotal) * 100);
+
+            el.resultTitle.textContent = 'Day ' + state.day + ' 근무 정산';
+            el.resultGrade.textContent = '오늘 일당 +' + formatWon(dayEarned);
+            el.resAccLabel.textContent = 'Day ' + state.day + ' 정확도';
+            el.resAccuracy.textContent = state.dayCorrect + ' / ' + dayTotal + ' (' + dayAccPct + '%)';
+            el.resWage.textContent = formatWon(state.wage);
+            el.resPenLabel.textContent = '오늘 벌금 (총 ' + formatWon(state.totalPenalty) + ')';
+            el.resPenalty.textContent = formatWon(state.dayPenalty);
+            el.resTotLabel.textContent = '누적 급여 (Day 1~' + state.day + ')';
+            el.resTotal.textContent = formatWon(state.accumulatedPay);
+
+            el.nextRuleBanner.classList.remove('hidden');
+            el.nextRuleLabel.textContent = 'Day ' + (state.day + 1) + ' 출근 예고 · 새 근무 규칙 추가';
+            el.nextRuleDesc.textContent = NEXT_DAY_UNLOCK_TEXT[state.day];
+
+            el.logSectionTitle.textContent = 'Day ' + state.day + ' 손님별 판정 기록';
+            renderHistoryList(state.dayHistory, false);
+            updateBestRecord(state.accumulatedPay, false);
+
+            el.btnResultAction.textContent = 'Day ' + (state.day + 1) + ' 출근하기';
+          } else {
+            const totalAccPct = Math.round((state.totalCorrect / state.totalCustomers) * 100);
+
+            el.resultTitle.textContent = 'Day 3 야간 근무 완주 · 최종 정산';
+            el.resultGrade.textContent = getFinalGradeLabel(totalAccPct);
+            el.resAccLabel.textContent = '3일 전체 정확도';
+            el.resAccuracy.textContent = state.totalCorrect + ' / ' + state.totalCustomers + ' (' + totalAccPct + '%)';
+            el.resWage.textContent = formatWon(state.wage);
+            el.resPenLabel.textContent = '3일 총 벌금';
+            el.resPenalty.textContent = formatWon(state.totalPenalty);
+            el.resTotLabel.textContent = '최종 3일 누적 급여';
+            el.resTotal.textContent = formatWon(state.accumulatedPay);
+
+            el.nextRuleBanner.classList.add('hidden');
+            el.logSectionTitle.textContent = '3일간 전체 판정 기록 (12명)';
+            renderHistoryList(state.allHistory, true);
+            updateBestRecord(state.accumulatedPay, true);
+
+            el.btnResultAction.textContent = 'Day 1부터 다시 근무하기';
+          }
+        }
+
+        function startDay(dayNum) {
+          clearTimers();
+          closeZoomModal();
+
+          const ids = DAY_CUSTOMER_IDS[dayNum] || DAY_CUSTOMER_IDS[1];
+          const dayQueue = shuffleCopy(ids).map(function (id) {
+            return CUSTOMER_MAP[id];
+          });
+
+          state.day = dayNum;
+          state.queue = dayQueue;
+          state.index = 0;
+          state.dayPenalty = 0;
+          state.dayCorrect = 0;
+          state.dayHistory = [];
+          state.totalCustomers += dayQueue.length;
+
+          renderDayRules(dayNum);
+          el.resultView.classList.add('hidden');
+          el.playView.classList.remove('hidden');
+          renderCustomer();
+        }
+
+        function startNewShift() {
+          clearTimers();
+          closeZoomModal();
+          state = {
+            day: 1,
+            queue: [],
+            index: 0,
+            wage: BASE_WAGE,
+            accumulatedPay: 0,
+            dayPenalty: 0,
+            totalPenalty: 0,
+            dayCorrect: 0,
+            totalCorrect: 0,
+            totalCustomers: 0,
+            locked: false,
+            muted: state.muted,
+            remainTime: CUSTOMER_TIME_LIMIT,
+            lastDecision: null,
+            dayHistory: [],
+            allHistory: []
+          };
+          startDay(1);
+        }
+
+        function handleResultAction() {
+          if (state.day < MAX_DAYS) {
+            startDay(state.day + 1);
+          } else {
+            startNewShift();
+          }
+        }
+
+        // 이벤트 바인딩
+        el.btnApprove.addEventListener('click', function () {
+          handleJudgment(true);
+        });
+        el.btnReject.addEventListener('click', function () {
+          handleJudgment(false);
+        });
+        el.btnNextNow.addEventListener('click', advanceCustomer);
+        el.btnTopRestart.addEventListener('click', startNewShift);
+        el.btnResultAction.addEventListener('click', handleResultAction);
+        el.btnMute.addEventListener('click', toggleMute);
+
+        el.docCard.addEventListener('click', openZoomModal);
+        el.docCard.addEventListener('keydown', function (event) {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            openZoomModal();
+          }
+        });
+        el.btnZoomOpen.addEventListener('click', openZoomModal);
+        el.btnZoomClose.addEventListener('click', closeZoomModal);
+        el.zoomModal.addEventListener('click', function (event) {
+          if (event.target === el.zoomModal) {
+            closeZoomModal();
+          }
+        });
+
+        document.addEventListener('keydown', function (event) {
+          const isZoomOpen = !el.zoomModal.classList.contains('hidden');
+          if (event.key === 'Escape' && isZoomOpen) {
+            closeZoomModal();
+            return;
+          }
+          if (isZoomOpen || el.playView.classList.contains('hidden')) {
+            return;
+          }
+
+          const key = event.key.toLowerCase();
+          if (key === 'z') {
+            openZoomModal();
+          } else if (!state.locked && key === 'a') {
+            handleJudgment(true);
+          } else if (!state.locked && key === 'd') {
+            handleJudgment(false);
+          } else if (state.locked && (key === 'enter' || key === ' ')) {
+            event.preventDefault();
+            advanceCustomer();
+          }
+        });
+
+        startNewShift();
+      })();
+    </script>
+  </body>
+</html>
